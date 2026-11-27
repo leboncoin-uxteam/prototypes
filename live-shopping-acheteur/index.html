@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype · Live Shopping leboncoin · Parcours acheteur V2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --dark:#1a1a1f; --grey:#6b7079; --l1:#f2f2f5; --l2:#e6e8eb; --stk:#c9cbd2;
+    --or:#ec5a13; --orl:#fde8db; --card:#2e3038; --sil:#52545e; --red:#e6383b; --w:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Nunito,system-ui,sans-serif;font-weight:700;color:var(--dark);background:#ecebe8;
+       min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
+  .meta{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--grey)}
+  .meta b{color:var(--dark);font-weight:800}
+  .meta button{font:inherit;font-size:12px;border:1px solid var(--stk);background:#fff;border-radius:99px;padding:4px 12px;cursor:pointer;color:var(--dark)}
+  .phone{width:375px;height:760px;background:#fff;border:2px solid var(--stk);border-radius:40px;overflow:hidden;position:relative;
+         box-shadow:0 20px 50px rgba(0,0,0,.12)}
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .25s ease-out;background:#fff}
+  .screen.active{opacity:1;pointer-events:auto}
+  .scroll{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  .scroll::-webkit-scrollbar{display:none}
+  .pad{padding:0 22px}
+  [data-go]{cursor:pointer}
+  .flash [data-go]{outline:2px solid rgba(122,90,248,.6);outline-offset:2px;border-radius:12px}
+
+  /* atoms */
+  .chip{display:inline-flex;align-items:center;white-space:nowrap;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:800}
+  .chip.grey{background:var(--l1);color:var(--dark)} .chip.orl{background:var(--orl);color:var(--or)}
+  .chip.red{background:var(--red);color:#fff} .chip.white{background:#fff;color:var(--dark)} .chip.darkc{background:#40414a;color:#fff}
+  .chip.or{background:var(--or);color:#fff}
+  .ic{width:36px;height:36px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.15);display:grid;place-items:center;font-size:18px;font-weight:800;flex:none}
+  .bar{height:8px;border-radius:4px;background:var(--l2)}
+  .ph{background:var(--l2);border-radius:12px}
+  .btn{display:flex;align-items:center;justify-content:center;height:46px;border-radius:99px;font-size:14px;font-weight:800}
+  .btn.primary{background:var(--or);color:#fff} .btn.outline{border:1.5px solid var(--dark);color:var(--dark)}
+  .btn.disabled{background:#f7c3a8;color:#fff;cursor:default}
+  .btn.sm{height:34px;padding:0 16px;font-size:12px;border:1.5px solid var(--stk);color:var(--dark);background:#fff}
+  .ctabar{border-top:1px solid var(--l2);padding:12px 22px 18px;display:flex;gap:10px;background:#fff}
+  .ctabar .btn{flex:1}
+  h2{font-size:18px;font-weight:800}
+  .sec-title{font-size:18px;font-weight:800;margin:20px 0 12px}
+  .muted{color:var(--grey);font-size:12px}
+  .avatar{border-radius:50%;background:var(--l2);flex:none}
+  .row{display:flex;align-items:center;gap:10px}
+  .between{display:flex;align-items:center;justify-content:space-between}
+
+  /* silhouette */
+  .sil{position:absolute;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
+  .sil i{display:block;background:var(--sil)} .sil i:first-child{border-radius:50%} .sil i:last-child{border-radius:40px 40px 0 0}
+
+  /* mini player */
+  .mini{position:absolute;right:16px;width:108px;height:170px;border-radius:18px;background:var(--card);overflow:hidden;
+        box-shadow:0 6px 16px rgba(0,0,0,.3);z-index:5}
+  .mini .chip{position:absolute;top:8px;left:8px;font-size:10px;padding:3px 9px}
+  .mini .x{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9);display:grid;place-items:center;font-size:15px;font-weight:800}
+  .mini .sil{top:46px} .mini .sil i:first-child{width:40px;height:40px} .mini .sil i:last-child{width:66px;height:50px}
+  .mini .nm{position:absolute;bottom:10px;left:10px;color:#fff;font-size:12px;font-weight:800}
+
+  /* 1 home */
+  .home-head{padding:26px 22px 0}
+  .logo{color:var(--or);font-size:20px;font-weight:800}
+  .dots{display:flex;gap:8px} .dots i{width:24px;height:24px;border-radius:50%;background:var(--l2)}
+  .search{margin-top:10px;height:38px;border-radius:19px;background:var(--l1);display:flex;align-items:center;padding:0 16px;color:var(--grey);font-size:13px}
+  .chips{display:flex;gap:8px;overflow:hidden;margin-top:14px;padding-left:22px}
+  .carousel{display:flex;gap:14px;padding-left:22px;overflow:hidden}
+  .lcard{flex:none;width:156px;height:176px;border-radius:16px;background:var(--card);position:relative;padding:10px}
+  .lcard .t{position:absolute;left:10px;bottom:30px;color:#fff;font-size:13px;font-weight:800}
+  .lcard .s{position:absolute;left:10px;bottom:12px;color:#ccccd1;font-size:12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .ad .ph{height:118px;position:relative} .ad .fav{position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .ad .bar{width:75%;margin-top:10px} .ad .p{font-size:15px;font-weight:800;margin-top:8px} .ad .bar.s{width:50%;height:6px;background:var(--l1);margin-top:8px}
+  .tabbar{display:flex;justify-content:space-around;border-top:1px solid var(--l2);padding:10px 0 16px;background:#fff}
+  .tabbar div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--grey)}
+  .tabbar i{width:20px;height:20px;border-radius:50%;background:#ccced3} .tabbar .on{color:var(--or)} .tabbar .on i{background:var(--or)}
+
+  /* 2 / 3a live page */
+  .cover{height:220px;background:var(--card);position:relative;flex:none}
+  .cover .sil{bottom:0} .cover .sil i:first-child{width:82px;height:82px} .cover .sil i:last-child{width:136px;height:76px}
+  .cover .top{position:absolute;top:20px;left:16px;right:16px;display:flex;justify-content:space-between}
+  .cover .bottom{position:absolute;bottom:14px;left:22px;right:22px;display:flex;justify-content:space-between}
+  .perks{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+  .perks .row{font-size:13px} .perks .em{width:26px;height:26px;border-radius:50%;background:var(--l1);display:grid;place-items:center;font-size:13px}
+  .gift{background:var(--orl);border-radius:16px;padding:12px 16px;margin-top:16px}
+  .gift b{color:var(--or);font-size:15px;font-weight:800} .gift p{font-size:12px;margin-top:4px}
+  .thumbs{display:flex;gap:10px;overflow:hidden;margin:12px 0 16px} .thumbs i{flex:none;width:70px;height:70px;border-radius:12px;background:var(--l2)}
+
+  /* 3b player */
+  .player{background:var(--card);color:#fff;position:relative;flex:1}
+  .player .sil{top:150px} .player .sil i:first-child{width:120px;height:120px} .player .sil i:last-child{width:210px;height:170px}
+  .ptop{position:absolute;top:26px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:center}
+  .pill{background:#6b7079;border-radius:99px;padding:10px 14px;font-size:13px;font-weight:800}
+  .side{position:absolute;right:20px;top:355px;display:flex;flex-direction:column;gap:14px} .side i{width:44px;height:44px;border-radius:50%;background:#6b7079;display:grid;place-items:center}
+  .chat{position:absolute;left:20px;top:468px;display:flex;flex-direction:column;gap:10px} .chat i{width:222px;height:27px;border-radius:14px;background:#6b7079}
+  .input{position:absolute;left:20px;right:20px;top:583px;height:44px;border-radius:22px;background:#6b7079;padding:0 18px;display:flex;align-items:center;font-size:13px}
+  .prod{position:absolute;left:20px;right:20px;top:636px;height:88px;border-radius:16px;background:#fff;color:var(--dark);padding:9px;display:flex;gap:10px}
+  .prod .ph{width:68px;height:68px} .prod b{font-size:14px;font-weight:800;display:block;margin-top:2px} .prod .muted{margin-top:6px;display:flex;gap:14px}
+
+  /* 4 pdp */
+  .photo{height:290px;background:var(--l2);position:relative;flex:none}
+  .photo .top{position:absolute;top:20px;left:16px;right:16px;display:flex;justify-content:space-between}
+  .photo .count{position:absolute;right:22px;bottom:14px}
+  .price{font-size:22px;font-weight:800;margin-top:10px}
+  hr{border:none;border-top:1px solid var(--l2);margin:16px 0}
+  .desc .bar{margin-top:9px}
+
+  /* 5 shop */
+  .banner{height:96px;background:var(--l1);position:relative;flex:none}
+  .banner .ic{position:absolute;top:20px;left:16px}
+  .shop-av{width:62px;height:62px;border:5px solid #fff;margin-top:-38px;position:relative}
+  .tabs{display:flex;gap:26px;font-size:13px;color:var(--grey);border-bottom:1px solid var(--l2);margin:16px -22px 0;padding:0 22px}
+  .tabs span{padding-bottom:10px} .tabs .on{color:var(--or);font-weight:800;border-bottom:3px solid var(--or)}
+  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 14px;margin:14px 0 24px}
+  .sad .ph{height:98px;position:relative} .sad .dot{position:absolute;top:6px;right:6px;font-size:12px}
+  .sad .fav{position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .sad .bar{width:76%;margin-top:10px} .sad .between{margin-top:8px} .sad .p{font-size:15px;font-weight:800}
+
+  /* 6 checkout */
+  .ck h2{line-height:1.3}
+  .ckhead{display:flex;align-items:center;gap:14px;margin-top:24px}
+  .ck .item{display:flex;gap:14px;margin-top:22px} .ck .item .ph{width:82px;height:82px} .ck .item b{font-size:14px;margin-top:6px}
+  .box{background:var(--l1);border-radius:12px;padding:16px 14px;margin-top:10px;font-size:13px}
+  .recap{margin-top:40px;font-size:13px;display:flex;flex-direction:column;gap:14px}
+  .recap .between span:first-child{color:var(--grey)} .recap .total{margin-top:40px;font-weight:800} .recap .total span:first-child{color:var(--dark)}
+  .ck .btns{display:flex;flex-direction:column;gap:10px;margin:24px 0}
+
+  /* 7 suivi */
+  .card{background:var(--l1);border-radius:14px;padding:14px;margin-top:12px;font-size:13px}
+  .prog{height:8px;border-radius:4px;background:var(--l2);margin-top:14px;position:relative} .prog i{position:absolute;inset:0 45% 0 0;background:var(--or);border-radius:4px}
+
+  /* 8 revenir */
+  .next{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+  .next div{height:220px;border-radius:16px;background:var(--card);padding:10px}
+</style>
+</head>
+<body>
+
+<div class="meta"><span id="stepName"></span><button id="restart">↺ Recommencer</button></div>
+
+<div class="phone" id="phone">
+
+  <!-- 1. Découvrir un live à venir -->
+  <section class="screen" id="s1" data-name="1. Découvrir un live à venir">
+    <div class="scroll">
+      <div class="home-head">
+        <div class="between"><span class="logo">leboncoin</span><div class="dots"><i></i><i></i></div></div>
+        <div class="search">Rechercher sur leboncoin</div>
+      </div>
+      <div class="chips"><span class="chip orl">🔴 Shopping Live</span><span class="chip grey">Mode</span><span class="chip grey">Maison</span><span class="chip grey">Électro</span><span class="chip grey">Loisirs</span></div>
+      <div class="pad between"><div class="sec-title">Live en direct · à venir</div><span style="color:var(--or);font-size:13px">Voir tout</span></div>
+      <div class="carousel">
+        <div class="lcard" data-go="s3a"><span class="chip red">LIVE</span><span class="t">Big Mamma</span><span class="s">Vaisselle vintage</span></div>
+        <div class="lcard" data-go="s2"><span class="chip white">JEU. 20H</span><span class="t">Brocante Lulu</span><span class="s">Déco 70s</span></div>
+        <div class="lcard"></div>
+      </div>
+      <div class="pad">
+        <div class="sec-title">Recommandations pour vous</div>
+        <div class="grid2">
+          <div class="ad"><div class="ph"><span class="fav"></span></div><div class="bar"></div><div class="p">45 €</div><div class="bar s"></div></div>
+          <div class="ad"><div class="ph"><span class="fav"></span></div><div class="bar"></div><div class="p">120 €</div><div class="bar s"></div></div>
+          <div class="ad"><div class="ph"></div></div><div class="ad"><div class="ph"></div></div>
+        </div>
+      </div>
+    </div>
+    <nav class="tabbar"><div class="on"><i></i>Accueil</div><div><i></i>Recherches</div><div><i></i>Publier</div><div><i></i>Messages</div><div><i></i>Compte</div></nav>
+  </section>
+
+  <!-- 2. Se préparer (live à venir) -->
+  <section class="screen" id="s2" data-name="2. Se préparer">
+    <div class="scroll">
+      <div class="cover">
+        <div class="sil"><i></i><i></i></div>
+        <div class="top"><span class="ic" data-go="s1">‹</span><span class="ic">⋯</span></div>
+        <div class="bottom"><span class="chip white">JEU. 20H</span><span class="chip darkc">Dans 2 j 4 h</span></div>
+      </div>
+      <div class="pad">
+        <h2 style="margin-top:16px">Déco 70s</h2>
+        <div class="between" style="margin-top:18px">
+          <div class="row"><span class="avatar" style="width:34px;height:34px"></span><div><div style="font-size:14px;font-weight:800">Brocante Lulu · Pro</div><div class="muted">★ 4,8 · 1,2 k abonnés</div></div></div>
+          <span class="btn sm">Suivre</span>
+        </div>
+        <div style="font-size:15px;font-weight:800;margin-top:18px">Pendant le live</div>
+        <div class="perks">
+          <div class="row"><span class="em">🛍️</span>Achetez les articles en direct</div>
+          <div class="row"><span class="em">🏷️</span>Profitez des codes promo du vendeur</div>
+          <div class="row"><span class="em">🔒</span>Paiement sécurisé et livraison leboncoin</div>
+        </div>
+        <div class="gift"><b>Frais de service offerts</b><p>sur tous vos achats pendant le live</p></div>
+        <div style="font-size:15px;font-weight:800;margin-top:16px">Au programme · 12 articles</div>
+        <div class="thumbs"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+    <div class="ctabar"><span class="btn disabled">Accès au Live : jeudi 20h</span></div>
+  </section>
+
+  <!-- 3.a Accès au Live (live en cours) -->
+  <section class="screen" id="s3a" data-name="3.a Accès au Live">
+    <div class="scroll">
+      <div class="cover">
+        <div class="sil"><i></i><i></i></div>
+        <div class="top"><span class="ic" data-go="s1">‹</span><span class="ic">⋯</span></div>
+        <div class="bottom"><span class="chip red">LIVE</span><span class="chip darkc">40 personnes connectées</span></div>
+      </div>
+      <div class="pad">
+        <h2 style="margin-top:16px">Vaisselle vintage</h2>
+        <div class="between" style="margin-top:18px">
+          <div class="row"><span class="avatar" style="width:34px;height:34px"></span><div><div style="font-size:14px;font-weight:800">Big Mamma · Pro</div><div class="muted">★ 4,8 · 1,2 k abonnés</div></div></div>
+          <span class="btn sm">Suivre</span>
+        </div>
+        <div style="font-size:15px;font-weight:800;margin-top:18px">Pendant le live</div>
+        <div class="perks">
+          <div class="row"><span class="em">🛍️</span>Achetez les articles en direct</div>
+          <div class="row"><span class="em">🏷️</span>Profitez des codes promo du vendeur</div>
+          <div class="row"><span class="em">🔒</span>Paiement sécurisé et livraison leboncoin</div>
+        </div>
+        <div class="gift"><b>Frais de service offerts</b><p>sur tous vos achats pendant le live</p></div>
+        <div style="font-size:15px;font-weight:800;margin-top:16px">Au programme · 24 articles</div>
+        <div class="thumbs"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div>
+    <div class="ctabar"><span class="btn primary" data-go="s3b">Accéder au Live</span></div>
+  </section>
+
+  <!-- 3.b Regarder et échanger (player) -->
+  <section class="screen" id="s3b" data-name="3.b Regarder et échanger">
+    <div class="player">
+      <div class="sil"><i></i><i></i></div>
+      <div class="ptop"><span class="pill" data-go="s5">Big Mamma · Suivre</span><span class="chip red" style="font-size:13px;padding:8px 14px">LIVE · 860</span></div>
+      <div class="side"><i class="sic" title="Favori"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></i><i class="sic" data-go="s5" title="Boutique"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></i><i></i><i></i></div>
+      <div class="chat"><i></i><i></i><i></i></div>
+      <div class="input">Écrire un message…</div>
+      <div class="prod" data-go="s4"><div class="ph"></div><div><b>Lot de 6 assiettes</b><div class="muted"><span>32 €</span><span>Livraison dès 0,99 €</span></div></div></div>
+    </div>
+  </section>
+
+  <!-- 4. Consulter l'annonce -->
+  <section class="screen" id="s4" data-name="4. Consulter l'annonce">
+    <div class="scroll">
+      <div class="photo">
+        <div class="top"><span class="ic" data-go="s3b">‹</span><div class="row"><span class="ic"></span><span class="ic">⋯</span></div></div>
+        <span class="chip darkc count">1/6</span>
+      </div>
+      <div class="pad" style="padding-bottom:30px">
+        <h2 style="margin-top:16px">Service à café Ginori, 12 pièces</h2>
+        <div class="price">32 €</div>
+        <div class="muted" style="margin-top:8px">Paris 11e · Livraison possible</div>
+        <span class="chip orl" style="margin-top:10px">🔴 En vente dans un Live</span>
+        <hr>
+        <div class="row" data-go="s5" style="width:fit-content"><span class="avatar" style="width:40px;height:40px"></span><div><div style="font-size:15px;font-weight:800">Big Mamma · Pro</div><div class="muted">★ 4,8 (120 avis)</div></div></div>
+        <div class="desc" style="margin-top:22px"><div style="font-size:15px;font-weight:800">Description</div><div class="bar"></div><div class="bar" style="width:88%"></div><div class="bar" style="width:62%"></div></div>
+      </div>
+    </div>
+    <div class="mini" data-go="s3b" style="bottom:96px"><span class="chip red">LIVE</span><span class="x">×</span><div class="sil"><i></i><i></i></div><span class="nm">Big Mamma</span></div>
+    <div class="ctabar"><span class="btn outline">Message</span><span class="btn primary" data-go="s6" style="flex:1.2">Acheter</span></div>
+  </section>
+
+  <!-- 5. Acheter l'article (boutique) -->
+  <section class="screen" id="s5" data-name="5. Acheter l'article">
+    <div class="scroll">
+      <div class="banner"><span class="ic" data-go="s4">‹</span></div>
+      <div class="pad">
+        <span class="avatar shop-av" style="display:block"></span>
+        <div class="between" style="margin-top:6px">
+          <div><div style="font-size:20px;font-weight:800">Big Mamma · Pro</div><div class="muted" style="margin-top:2px">★ 4,8 · 120 avis · 54 annonces</div></div>
+          <span class="btn sm" style="height:36px;padding:0 22px">Suivre</span>
+        </div>
+        <div class="tabs"><span class="on">Annonces (54)</span><span>Lives</span><span>Avis</span></div>
+        <div class="row" style="margin-top:12px;gap:8px"><span class="chip orl">🔴 Articles du live</span><span class="chip grey">Toutes les annonces</span></div>
+        <div class="sgrid">
+          <div class="sad"><div class="ph"><span class="dot">🔴</span></div><div class="bar"></div><div class="between"><span class="p">32 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
+          <div class="sad"><div class="ph"><span class="dot">🔴</span></div><div class="bar"></div><div class="between"><span class="p">18 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
+          <div class="sad"><div class="ph"><span class="dot">🔴</span></div><div class="bar"></div><div class="between"><span class="p">45 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
+          <div class="sad"><div class="ph"><span class="dot">🔴</span></div><div class="bar"></div><div class="between"><span class="p">25 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
+          <div class="sad"><div class="ph"><span class="dot">🔴</span></div><div class="bar"></div><div class="between"><span class="p">60 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
+          <div class="sad"><div class="ph"><span class="fav"></span></div><div class="bar"></div><div class="between"><span class="p">15 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="mini" data-go="s3b" style="bottom:24px"><span class="chip red">LIVE</span><span class="x">×</span><div class="sil"><i></i><i></i></div><span class="nm">Big Mamma</span></div>
+  </section>
+
+  <!-- 6.1 Valider l'achat · Mode de remise -->
+  <section class="screen ck" id="s6" data-name="6.1 Valider l'achat · Mode de remise">
+    <div class="scroll pad">
+      <div class="ckhead"><span class="ic" data-go="s4">‹</span><h2>Étape 1/2 - Mode de remise</h2></div>
+      <div class="between" style="margin-top:20px"><div class="row" style="gap:14px"><div class="ph" style="width:62px;height:62px"></div><b style="font-size:15px;align-self:flex-start">Service à café</b></div><b style="color:var(--or);font-size:15px;align-self:flex-start">32 €</b></div>
+      <div class="box"><div class="between" style="align-items:flex-start"><b style="font-size:14px;max-width:200px">Livraison à Domicile Mondial Relay</b><span style="color:var(--or);font-size:12px">3,99 €</span></div><div style="font-size:12px;margin-top:8px">Choisir un autre mode de remise</div></div>
+      <div class="box"><b style="font-size:14px">Informations personnelles</b><div class="bar" style="margin-top:12px;height:14px;background:var(--l2)"></div><div class="bar" style="margin-top:14px;height:14px"></div></div>
+      <div class="box"><div class="between"><b style="font-size:14px">Adresse de livraison</b><span class="btn sm" style="height:26px">Modifier</span></div><div class="bar" style="width:60%;margin-top:6px;height:12px"></div><div class="bar" style="width:45%;margin-top:10px;height:12px"></div></div>
+      <div class="box between" style="margin-top:56px"><b style="font-size:14px">Code promo</b><span class="btn sm" style="height:26px">Ajouter</span></div>
+      <div class="btns" style="margin-top:14px"><span class="btn primary" data-go="s6b">Continuer vers le paiement</span><span class="btn outline" data-go="s3b">Revenir au live</span></div>
+    </div>
+  </section>
+
+  <!-- 6.2 Valider l'achat · Payer -->
+  <section class="screen ck" id="s6b" data-name="6.2 Valider l'achat · Payer">
+    <div class="scroll pad" style="display:flex;flex-direction:column">
+      <div class="ckhead"><span class="ic" data-go="s6">‹</span><h2>Étape 2/2 - Payer</h2></div>
+      <div class="box" style="margin-top:20px">
+        <div class="between"><b style="font-size:15px">Total</b><b style="color:var(--or);font-size:15px">35,99 €</b></div>
+        <div class="muted" style="margin-top:14px;font-weight:800">Détails &gt;</div>
+        <div class="recap" style="margin-top:6px;gap:6px">
+          <div class="between"><span>Article</span><span>32,00 €</span></div>
+          <div class="between"><span>Livraison à domicile</span><span>3,99 €</span></div>
+          <div class="between"><span>Frais de service</span><span>Offert</span></div>
+        </div>
+      </div>
+      <b style="font-size:14px;margin-top:24px">Moyen de paiement</b>
+      <div class="box between" style="height:86px;align-items:flex-start"><b style="font-size:13px">💳 Carte •••• 4242</b><span style="color:var(--or);font-size:12px">Changer</span></div>
+      <div class="box" style="height:62px"></div><div class="box" style="height:62px"></div><div class="box" style="height:62px"></div>
+      <div style="flex:1"></div>
+      <div class="between" style="font-size:14px;margin-top:24px"><b>Total</b><b style="color:var(--or)">35,99 €</b></div>
+      <div class="btns" style="margin-top:10px"><span class="btn primary" data-go="s7">Payer 35,99 €</span></div>
+    </div>
+  </section>
+
+  <!-- 7. Recevoir et suivre -->
+  <section class="screen" id="s7" data-name="7. Recevoir et suivre">
+    <div class="scroll pad">
+      <h2 style="margin-top:28px">Mes transactions</h2>
+      <div class="card" style="margin-top:18px"><div>✅ Achat confirmé</div><div class="muted" style="margin-top:6px">Service à café<br>Achat Live à Big Mamma</div><div class="prog"><i></i></div><div class="muted" style="margin-top:10px">Expédié · arrive jeudi</div></div>
+      <div class="card" style="height:80px">Détails du prix</div>
+      <div class="card" style="height:80px">Détails de la transaction</div>
+      <div class="card" style="margin-top:16px">
+        <div class="between" data-go="s8"><div class="row" style="gap:16px"><span class="avatar" style="width:50px;height:50px;border:4px solid #fff"></span><b style="font-size:14px">Big Mamma</b></div><b style="font-size:20px;padding-right:6px">›</b></div>
+        <span class="btn sm" style="margin-top:12px;height:34px;width:100%">Contacter le vendeur</span>
+      </div>
+      <div class="card" style="height:90px;margin:16px 0 24px">Un problème ? Litige (Care, séquestre)</div>
+    </div>
+  </section>
+
+  <!-- 8. Revenir -->
+  <section class="screen" id="s8" data-name="8. Revenir">
+    <div class="scroll pad">
+      <div style="font-size:20px;font-weight:800;margin-top:28px">Big Mamma · Pro</div>
+      <span class="btn sm" style="width:150px;margin-top:10px">Suivre</span>
+      <div style="font-size:16px;font-weight:800;margin-top:22px">Prochains lives</div>
+      <div class="next"><div data-go="s2"><span class="chip white">MER. 10/12</span></div><div data-go="s2"><span class="chip white">JEU. 11/12</span></div></div>
+      <div style="font-size:16px;font-weight:800;margin-top:24px">Ses annonces</div>
+      <div class="grid2" style="margin:10px 0 24px"><div class="ph" style="height:130px"></div><div class="ph" style="height:130px"></div><div class="ph" style="height:130px"></div><div class="ph" style="height:130px"></div></div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  const screens=[...document.querySelectorAll('.screen')];
+  const stepName=document.getElementById('stepName');
+  function go(id){
+    screens.forEach(s=>s.classList.toggle('active',s.id===id));
+    const s=document.getElementById(id);
+    s.querySelectorAll('.scroll').forEach(el=>el.scrollTop=0);
+    stepName.innerHTML='Parcours acheteur V2 · <b>'+s.dataset.name+'</b>';
+    history.replaceState(null,'','#'+id);
+  }
+  document.getElementById('phone').addEventListener('click',e=>{
+    const t=e.target.closest('[data-go]');
+    if(t){go(t.dataset.go);return;}
+    // comme dans Figma : un clic hors zone montre les zones cliquables
+    const ph=document.getElementById('phone'); ph.classList.add('flash'); setTimeout(()=>ph.classList.remove('flash'),500);
+  });
+  document.getElementById('restart').onclick=()=>go('s1');
+  go((location.hash||'#s1').slice(1));
+</script>
+</body>
+</html>
