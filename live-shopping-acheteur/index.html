@@ -96,7 +96,7 @@
   .chat{position:absolute;left:20px;top:468px;display:flex;flex-direction:column;gap:10px} .chat i{width:222px;height:27px;border-radius:14px;background:#6b7079}
   .input{position:absolute;left:20px;right:20px;top:583px;height:44px;border-radius:22px;background:#6b7079;padding:0 18px;display:flex;align-items:center;font-size:13px}
   .prod{position:absolute;left:20px;right:20px;top:636px;height:88px;border-radius:16px;background:#fff;color:var(--dark);padding:9px;display:flex;gap:10px}
-  .prod .ph{width:68px;height:68px} .prod b{font-size:14px;font-weight:800;display:block;margin-top:2px} .prod .muted{margin-top:6px;display:flex;gap:14px}
+  .prod .ph{width:68px;height:68px} .prod b{font-size:14px;font-weight:800;display:block;margin-top:2px} .prod .muted{margin-top:6px;display:flex;gap:10px} .prod .buy{margin-left:auto;align-self:center;padding:8px 14px}
 
   /* 4 pdp */
   .photo{height:290px;background:var(--l2);position:relative;flex:none}
@@ -112,9 +112,12 @@
   .shop-av{width:62px;height:62px;border:5px solid #fff;margin-top:-38px;position:relative}
   .tabs{display:flex;gap:26px;font-size:13px;color:var(--grey);border-bottom:1px solid var(--l2);margin:16px -22px 0;padding:0 22px}
   .tabs span{padding-bottom:10px} .tabs .on{color:var(--or);font-weight:800;border-bottom:3px solid var(--or)}
-  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 14px;margin:14px 0 24px}
+  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 14px;margin:10px 0 24px}
   .sad .ph{height:98px;position:relative} .sad .dot{position:absolute;top:6px;right:6px;font-size:12px}
   .sad .fav{position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .sub{font-size:14px;font-weight:800;margin-top:18px}
+  .now{display:flex;gap:12px;align-items:center;margin-top:10px;padding:10px;border:2px solid var(--or);border-radius:14px;background:var(--orl)}
+  .now .ph{width:64px;height:64px;flex:none} .now b{font-size:14px} .now .p{font-size:15px;font-weight:800;margin-top:4px} .now .buy{margin-left:auto;padding:8px 14px}
   .sad .bar{width:76%;margin-top:10px} .sad .between{margin-top:8px} .sad .p{font-size:15px;font-weight:800}
 
   /* 6 checkout */
@@ -231,35 +234,14 @@
       <div class="side"><i class="sic" title="Favori"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></i><i class="sic" data-go="s5" title="Boutique"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></i><i></i><i></i></div>
       <div class="chat"><i></i><i></i><i></i></div>
       <div class="input">Écrire un message…</div>
-      <div class="prod" data-go="s4"><div class="ph"></div><div><b>Lot de 6 assiettes</b><div class="muted"><span>32 €</span><span>Livraison dès 0,99 €</span></div></div></div>
+      <div class="prod"><div class="ph"></div><div><b>Lot de 6 assiettes</b><div class="muted"><span>32 €</span><span>Livraison dès 0,99 €</span></div></div><span class="chip or buy" data-go="s6">Acheter</span></div>
     </div>
-  </section>
-
-  <!-- 4. Consulter l'annonce -->
-  <section class="screen" id="s4" data-name="4. Consulter l'annonce">
-    <div class="scroll">
-      <div class="photo">
-        <div class="top"><span class="ic" data-back="s3b">‹</span><div class="row"><span class="ic"></span><span class="ic">⋯</span></div></div>
-        <span class="chip darkc count">1/6</span>
-      </div>
-      <div class="pad" style="padding-bottom:30px">
-        <h2 style="margin-top:16px">Lot de 6 assiettes</h2>
-        <div class="price">32 €</div>
-        <div class="muted" style="margin-top:8px">Paris 11e · Livraison possible</div>
-        <span class="chip orl" style="margin-top:10px">🔴 En vente dans un Live</span>
-        <hr>
-        <div class="row" data-go="s5" style="width:fit-content"><span class="avatar" style="width:40px;height:40px"></span><div><div style="font-size:15px;font-weight:800">Big Mamma · Pro</div><div class="muted">★ 4,8 (120 avis)</div></div></div>
-        <div class="desc" style="margin-top:22px"><div style="font-size:15px;font-weight:800">Description</div><div class="bar"></div><div class="bar" style="width:88%"></div><div class="bar" style="width:62%"></div></div>
-      </div>
-    </div>
-    <div class="mini" data-go="s3b" style="bottom:96px"><span class="chip red">LIVE</span><span class="x">×</span><div class="sil"><i></i><i></i></div><span class="nm">Big Mamma</span></div>
-    <div class="ctabar"><span class="btn outline">Message</span><span class="btn primary" data-go="s6" style="flex:1.2">Acheter</span></div>
   </section>
 
   <!-- 5. Acheter l'article (boutique) -->
   <section class="screen" id="s5" data-name="5. Acheter l'article">
     <div class="scroll">
-      <div class="banner"><span class="ic" data-back="s4">‹</span></div>
+      <div class="banner"><span class="ic" data-back="s3b">‹</span></div>
       <div class="pad">
         <span class="avatar shop-av" style="display:block"></span>
         <div class="between" style="margin-top:6px">
@@ -268,23 +250,23 @@
         </div>
         <div class="tabs"><span class="on">Annonces (54)</span><span>Lives</span><span>Avis</span></div>
         <div class="row" style="margin-top:12px;gap:8px"><span class="chip orl">🔴 Articles du live</span><span class="chip grey">Toutes les annonces</span></div>
+        <div class="sub">🔴 En ce moment dans le Live</div>
+        <div class="now"><div class="ph"></div><div><b>Lot de 6 assiettes</b><div class="p">32 €</div></div><span class="chip or buy" data-go="s6">Acheter</span></div>
+        <div class="sub">À venir dans le Live</div>
         <div class="sgrid">
-          <div class="sad"><div class="ph"><span class="dot">🔴</span></div><div class="bar"></div><div class="between"><span class="p">32 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
-          <div class="sad"><div class="ph"><span class="dot">🔴</span></div><div class="bar"></div><div class="between"><span class="p">18 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
-          <div class="sad"><div class="ph"><span class="dot">🔴</span></div><div class="bar"></div><div class="between"><span class="p">45 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
-          <div class="sad"><div class="ph"><span class="dot">🔴</span></div><div class="bar"></div><div class="between"><span class="p">25 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
-          <div class="sad"><div class="ph"><span class="dot">🔴</span></div><div class="bar"></div><div class="between"><span class="p">60 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
-          <div class="sad"><div class="ph"><span class="fav"></span></div><div class="bar"></div><div class="between"><span class="p">15 €</span><span class="chip or" data-go="s6">Acheter</span></div></div>
+          <div class="sad"><div class="ph"></div><div class="bar"></div><div class="between"><span class="p">18 €</span><span class="chip grey">À venir</span></div></div>
+          <div class="sad"><div class="ph"></div><div class="bar"></div><div class="between"><span class="p">45 €</span><span class="chip grey">À venir</span></div></div>
+          <div class="sad"><div class="ph"></div><div class="bar"></div><div class="between"><span class="p">25 €</span><span class="chip grey">À venir</span></div></div>
+          <div class="sad"><div class="ph"></div><div class="bar"></div><div class="between"><span class="p">60 €</span><span class="chip grey">À venir</span></div></div>
         </div>
       </div>
     </div>
-    <div class="mini" data-go="s3b" style="bottom:24px"><span class="chip red">LIVE</span><span class="x">×</span><div class="sil"><i></i><i></i></div><span class="nm">Big Mamma</span></div>
   </section>
 
   <!-- 6.1 Valider l'achat · Mode de remise -->
   <section class="screen ck" id="s6" data-name="6.1 Valider l'achat · Mode de remise">
     <div class="scroll pad">
-      <div class="ckhead"><span class="ic" data-back="s4">‹</span><h2>Étape 1/2 - Mode de remise</h2></div>
+      <div class="ckhead"><span class="ic" data-back="s3b">‹</span><h2>Étape 1/2 - Mode de remise</h2></div>
       <div class="between" style="margin-top:20px"><div class="row" style="gap:14px"><div class="ph" style="width:62px;height:62px"></div><b style="font-size:15px;align-self:flex-start">Lot de 6 assiettes</b></div><b style="color:var(--or);font-size:15px;align-self:flex-start">32 €</b></div>
       <div class="box"><div class="between" style="align-items:flex-start"><b style="font-size:14px;max-width:200px">Livraison à Domicile Mondial Relay</b><span style="color:var(--or);font-size:12px">3,99 €</span></div><div style="font-size:12px;margin-top:8px">Choisir un autre mode de remise</div></div>
       <div class="box"><b style="font-size:14px">Informations personnelles</b><div class="bar" style="margin-top:12px;height:14px;background:var(--l2)"></div><div class="bar" style="margin-top:14px;height:14px"></div></div>
