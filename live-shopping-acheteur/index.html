@@ -14,9 +14,8 @@
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Nunito,system-ui,sans-serif;font-weight:700;color:var(--dark);background:#ecebe8;
        min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px}
-  .meta{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--grey)}
-  .meta b{color:var(--dark);font-weight:800}
-  .meta button{font:inherit;font-size:12px;border:1px solid var(--stk);background:#fff;border-radius:99px;padding:4px 12px;cursor:pointer;color:var(--dark)}
+  .stage{position:relative}
+  #restart{position:absolute;right:100%;top:0;margin-right:16px;white-space:nowrap;font:inherit;font-size:12px;border:1px solid var(--stk);background:#fff;border-radius:99px;padding:4px 12px;cursor:pointer;color:var(--dark)}
   .phone{width:375px;height:760px;background:#fff;border:2px solid var(--stk);border-radius:40px;overflow:hidden;position:relative;
          box-shadow:0 20px 50px rgba(0,0,0,.12)}
   .screen{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .25s ease-out;background:#fff}
@@ -24,8 +23,8 @@
   .scroll{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
   .scroll::-webkit-scrollbar{display:none}
   .pad{padding:0 22px}
-  [data-go]{cursor:pointer}
-  .flash [data-go]{outline:2px solid rgba(122,90,248,.6);outline-offset:2px;border-radius:12px}
+  [data-go],[data-back]{cursor:pointer}
+  .flash [data-go],.flash [data-back]{outline:2px solid rgba(122,90,248,.6);outline-offset:2px;border-radius:12px}
 
   /* atoms */
   .chip{display:inline-flex;align-items:center;white-space:nowrap;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:800}
@@ -138,8 +137,8 @@
 </head>
 <body>
 
-<div class="meta"><span id="stepName"></span><button id="restart">↺ Recommencer</button></div>
-
+<div class="stage">
+<button id="restart">↺ Recommencer</button>
 <div class="phone" id="phone">
 
   <!-- 1. Découvrir un live à venir -->
@@ -173,7 +172,7 @@
     <div class="scroll">
       <div class="cover">
         <div class="sil"><i></i><i></i></div>
-        <div class="top"><span class="ic" data-go="s1">‹</span><span class="ic">⋯</span></div>
+        <div class="top"><span class="ic" data-back="s1">‹</span><span class="ic">⋯</span></div>
         <div class="bottom"><span class="chip white">JEU. 20H</span><span class="chip darkc">Dans 2 j 4 h</span></div>
       </div>
       <div class="pad">
@@ -201,7 +200,7 @@
     <div class="scroll">
       <div class="cover">
         <div class="sil"><i></i><i></i></div>
-        <div class="top"><span class="ic" data-go="s1">‹</span><span class="ic">⋯</span></div>
+        <div class="top"><span class="ic" data-back="s1">‹</span><span class="ic">⋯</span></div>
         <div class="bottom"><span class="chip red">LIVE</span><span class="chip darkc">40 personnes connectées</span></div>
       </div>
       <div class="pad">
@@ -224,11 +223,11 @@
     <div class="ctabar"><span class="btn primary" data-go="s3b">Accéder au Live</span></div>
   </section>
 
-  <!-- 3.b Regarder et échanger (player) -->
+  <!-- 3.b Regarder et échanger (player ShopLive) -->
   <section class="screen" id="s3b" data-name="3.b Regarder et échanger">
     <div class="player">
       <div class="sil"><i></i><i></i></div>
-      <div class="ptop"><span class="pill" data-go="s5">Big Mamma · Suivre</span><span class="chip red" style="font-size:13px;padding:8px 14px">LIVE · 860</span></div>
+      <div class="ptop"><span class="pill">Big Mamma · Suivre</span><span class="chip red" style="font-size:13px;padding:8px 14px">LIVE · 860</span></div>
       <div class="side"><i class="sic" title="Favori"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></i><i class="sic" data-go="s5" title="Boutique"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></i><i></i><i></i></div>
       <div class="chat"><i></i><i></i><i></i></div>
       <div class="input">Écrire un message…</div>
@@ -240,11 +239,11 @@
   <section class="screen" id="s4" data-name="4. Consulter l'annonce">
     <div class="scroll">
       <div class="photo">
-        <div class="top"><span class="ic" data-go="s3b">‹</span><div class="row"><span class="ic"></span><span class="ic">⋯</span></div></div>
+        <div class="top"><span class="ic" data-back="s3b">‹</span><div class="row"><span class="ic"></span><span class="ic">⋯</span></div></div>
         <span class="chip darkc count">1/6</span>
       </div>
       <div class="pad" style="padding-bottom:30px">
-        <h2 style="margin-top:16px">Service à café Ginori, 12 pièces</h2>
+        <h2 style="margin-top:16px">Lot de 6 assiettes</h2>
         <div class="price">32 €</div>
         <div class="muted" style="margin-top:8px">Paris 11e · Livraison possible</div>
         <span class="chip orl" style="margin-top:10px">🔴 En vente dans un Live</span>
@@ -260,7 +259,7 @@
   <!-- 5. Acheter l'article (boutique) -->
   <section class="screen" id="s5" data-name="5. Acheter l'article">
     <div class="scroll">
-      <div class="banner"><span class="ic" data-go="s4">‹</span></div>
+      <div class="banner"><span class="ic" data-back="s4">‹</span></div>
       <div class="pad">
         <span class="avatar shop-av" style="display:block"></span>
         <div class="between" style="margin-top:6px">
@@ -285,8 +284,8 @@
   <!-- 6.1 Valider l'achat · Mode de remise -->
   <section class="screen ck" id="s6" data-name="6.1 Valider l'achat · Mode de remise">
     <div class="scroll pad">
-      <div class="ckhead"><span class="ic" data-go="s4">‹</span><h2>Étape 1/2 - Mode de remise</h2></div>
-      <div class="between" style="margin-top:20px"><div class="row" style="gap:14px"><div class="ph" style="width:62px;height:62px"></div><b style="font-size:15px;align-self:flex-start">Service à café</b></div><b style="color:var(--or);font-size:15px;align-self:flex-start">32 €</b></div>
+      <div class="ckhead"><span class="ic" data-back="s4">‹</span><h2>Étape 1/2 - Mode de remise</h2></div>
+      <div class="between" style="margin-top:20px"><div class="row" style="gap:14px"><div class="ph" style="width:62px;height:62px"></div><b style="font-size:15px;align-self:flex-start">Lot de 6 assiettes</b></div><b style="color:var(--or);font-size:15px;align-self:flex-start">32 €</b></div>
       <div class="box"><div class="between" style="align-items:flex-start"><b style="font-size:14px;max-width:200px">Livraison à Domicile Mondial Relay</b><span style="color:var(--or);font-size:12px">3,99 €</span></div><div style="font-size:12px;margin-top:8px">Choisir un autre mode de remise</div></div>
       <div class="box"><b style="font-size:14px">Informations personnelles</b><div class="bar" style="margin-top:12px;height:14px;background:var(--l2)"></div><div class="bar" style="margin-top:14px;height:14px"></div></div>
       <div class="box"><div class="between"><b style="font-size:14px">Adresse de livraison</b><span class="btn sm" style="height:26px">Modifier</span></div><div class="bar" style="width:60%;margin-top:6px;height:12px"></div><div class="bar" style="width:45%;margin-top:10px;height:12px"></div></div>
@@ -298,7 +297,7 @@
   <!-- 6.2 Valider l'achat · Payer -->
   <section class="screen ck" id="s6b" data-name="6.2 Valider l'achat · Payer">
     <div class="scroll pad" style="display:flex;flex-direction:column">
-      <div class="ckhead"><span class="ic" data-go="s6">‹</span><h2>Étape 2/2 - Payer</h2></div>
+      <div class="ckhead"><span class="ic" data-back="s6">‹</span><h2>Étape 2/2 - Payer</h2></div>
       <div class="box" style="margin-top:20px">
         <div class="between"><b style="font-size:15px">Total</b><b style="color:var(--or);font-size:15px">35,99 €</b></div>
         <div class="muted" style="margin-top:14px;font-weight:800">Détails &gt;</div>
@@ -321,7 +320,7 @@
   <section class="screen" id="s7" data-name="7. Recevoir et suivre">
     <div class="scroll pad">
       <h2 style="margin-top:28px">Mes transactions</h2>
-      <div class="card" style="margin-top:18px"><div>✅ Achat confirmé</div><div class="muted" style="margin-top:6px">Service à café<br>Achat Live à Big Mamma</div><div class="prog"><i></i></div><div class="muted" style="margin-top:10px">Expédié · arrive jeudi</div></div>
+      <div class="card" style="margin-top:18px"><div>✅ Achat confirmé</div><div class="muted" style="margin-top:6px">Lot de 6 assiettes<br>Achat Live à Big Mamma</div><div class="prog"><i></i></div><div class="muted" style="margin-top:10px">Expédié · arrive jeudi</div></div>
       <div class="card" style="height:80px">Détails du prix</div>
       <div class="card" style="height:80px">Détails de la transaction</div>
       <div class="card" style="margin-top:16px">
@@ -338,31 +337,35 @@
       <div style="font-size:20px;font-weight:800;margin-top:28px">Big Mamma · Pro</div>
       <span class="btn sm" style="width:150px;margin-top:10px">Suivre</span>
       <div style="font-size:16px;font-weight:800;margin-top:22px">Prochains lives</div>
-      <div class="next"><div data-go="s2"><span class="chip white">MER. 10/12</span></div><div data-go="s2"><span class="chip white">JEU. 11/12</span></div></div>
+      <div class="next"><div><span class="chip white">MER. 10/12</span></div><div><span class="chip white">JEU. 11/12</span></div></div>
       <div style="font-size:16px;font-weight:800;margin-top:24px">Ses annonces</div>
       <div class="grid2" style="margin:10px 0 24px"><div class="ph" style="height:130px"></div><div class="ph" style="height:130px"></div><div class="ph" style="height:130px"></div><div class="ph" style="height:130px"></div></div>
     </div>
   </section>
 
 </div>
+</div>
 
 <script>
   const screens=[...document.querySelectorAll('.screen')];
-  const stepName=document.getElementById('stepName');
-  function go(id){
+  let past=[]; // pile des écrans visités, pour les chevrons retour
+  function go(id,isBack){
+    const cur=document.querySelector('.screen.active');
+    if(!isBack&&cur&&cur.id!==id) past.push(cur.id);
     screens.forEach(s=>s.classList.toggle('active',s.id===id));
     const s=document.getElementById(id);
     s.querySelectorAll('.scroll').forEach(el=>el.scrollTop=0);
-    stepName.innerHTML='Parcours acheteur V2 · <b>'+s.dataset.name+'</b>';
     history.replaceState(null,'','#'+id);
   }
   document.getElementById('phone').addEventListener('click',e=>{
+    const b=e.target.closest('[data-back]');
+    if(b){go(past.length?past.pop():b.dataset.back,true);return;}
     const t=e.target.closest('[data-go]');
     if(t){go(t.dataset.go);return;}
     // comme dans Figma : un clic hors zone montre les zones cliquables
     const ph=document.getElementById('phone'); ph.classList.add('flash'); setTimeout(()=>ph.classList.remove('flash'),500);
   });
-  document.getElementById('restart').onclick=()=>go('s1');
+  document.getElementById('restart').onclick=()=>{past=[];go('s1',true);};
   go((location.hash||'#s1').slice(1));
 </script>
 </body>
