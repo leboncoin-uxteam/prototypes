@@ -176,7 +176,7 @@ const END_TXT="C'est la fin de cette étape. Revenez sur Userlytics pour répond
 const btnCTA=(y,go,h=48)=>({x:28,y,w:315,h,go});
 const S={
   /* ---- 0 · Home (point d'entrée) ---- */
-  h0:{kind:'page',h:2215,regions:[[0,2215,'',{drop:'Tab bar 🍎'}],[2123,92,'sticky',{only:'Tab bar 🍎',float:1}]],carousel:{'#card-bigmamma':'w2','#card-sneakshop':'p1'}},
+  h0:{kind:'page',h:2215,regions:[[0,2215,'',{drop:'Tab bar 🍎'}],[2123,92,'sticky',{only:'Tab bar 🍎',float:1}]],carousel:{'#card-bigmamma':'w1','#card-sneakshop':'p1'}},
 
   /* ---- 1 · Avant le live ---- */
   p1:{kind:'page',h:1313,regions:[[0,1156],[1156,157,'sticky']],sbMode:'overlay',hs:[
@@ -245,7 +245,7 @@ const S={
   f4:{kind:'live',heart:354,snack:{},timer:[4000,()=>go('f5')]},
   f5:{kind:'live',heart:354}
 };
-const ALIAS={home:'h0',avant:'p1',live:'w2',offre:'o1',prixfixe:'f1'};
+const ALIAS={home:'h0',avant:'p1',live:'w1',offre:'o1',prixfixe:'f1'};
 for(const [id,s] of Object.entries(S)){
   s.id=id; s.h=s.h||812;
   if(!s.regions) s.regions = s.sheet? [[0,s.sheet,'top'],[s.sheet,812-s.sheet,'sheet']] : [[0,s.h]];
@@ -412,7 +412,9 @@ function patchTpl(id,fs){
     b.style.width='18px'; b.style.height='18px'; b.style.borderRadius='9px'; b.style.left='24px';
     t.style.left='0px'; t.style.width='18px'; t.style.textAlign='center'; } });
   /* Sans barre d'état : les commandes du haut remontent (live : 54 → 16 px ; pages photo : barre de boutons 52 → 16 px) */
-  if(S[id]&&S[id].kind==='live') [...fs.children].forEach(c=>{ if(/^Haut (gauche|droite)$/.test(c.dataset.n||'')) c.style.top=(parseFloat(c.style.top)-38)+'px'; });
+  if(S[id]&&S[id].kind==='live') [...fs.children].forEach(c=>{ if(/^Haut (gauche|droite)$/.test(c.dataset.n||'')) c.style.top=(parseFloat(c.style.top)-38)+'px';
+    if(c.dataset.n==='Haut droite'){ const ic=c.children[2]; if(ic){ ic.classList.remove('v'); ic.style.backgroundImage='none'; ic.dataset.n='#home-x';   // « Réduire » remplacé par une croix → retour à la home
+      ic.innerHTML='<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>'; } } });
   if(id==='p1'||id==='p8'||id==='l0') [...fs.querySelectorAll('div')].forEach(e=>{ if(absY(e)===52 && e.style.width==='375px' && e.style.height==='44px' && e.parentElement && absY(e.parentElement)<40) e.style.top=(parseFloat(e.style.top)-36)+'px'; });
   if(id==='w7'){ const sh=fs.querySelector(':scope>[data-n="Bottom sheet · Wallet"]');
     if(sh){ [...sh.children].forEach(c=>{ if(c.textContent.trim()==='Fermer') c.remove(); });
@@ -508,6 +510,8 @@ function buildLayer(id){
       el.onclick=e=>{ e.stopPropagation(); infoSheet(); }; sc.appendChild(el); });
     (s.hs||[]).forEach(o=>{ const el=document.createElement('div'); el.className='hs'; place(el,o);
       el.onclick=e=>{ e.stopPropagation(); o.act? o.act() : go(o.go,{back:o.back}); }; sc.appendChild(el); });
+    if(s.kind==='live'){ const el=document.createElement('div'); el.className='hs'; place(el,{x:323,y:8,w:44,h:44});
+      el.onclick=e=>{ e.stopPropagation(); resetState(); go('h0',{fade:1}); }; sc.appendChild(el); }
     if(s.heart){ const b=heartBtn(sc); const el=document.createElement('div'); el.className='hs'; place(el,b);
       el.onclick=e=>{ e.stopPropagation(); hearts(sc,b); }; sc.appendChild(el); }
     r.appendChild(sc); host.appendChild(r);
@@ -663,7 +667,7 @@ function finishOld(title,text){
   d.querySelector('button').onclick=()=>{ resetState(); d.remove(); go(startOf(cur),{fade:1}); };
   document.getElementById('phone').appendChild(d);
 }
-function startOf(id){ return id[0]==='h'?'h0':id[0]==='p'?'p1':(id[0]==='w'||id==='l0')?'w2':id[0]==='o'?'w2':'f1'; }
+function startOf(id){ return id[0]==='h'?'h0':id[0]==='p'?'p1':(id[0]==='w'||id==='l0')?'w1':id[0]==='o'?'w1':'f1'; }
 function resetState(){ st.ready=false; st.readySnack=false; st.live=false; st.cardOk=false; st.optin=false; st.relais=null; st.carteRemplie=false; st.refusVu=false; st.chrono=58; document.querySelectorAll('.end').forEach(e=>e.remove()); }
 
 /* ---------- Cœurs ---------- */
@@ -675,7 +679,7 @@ function heartBtn(sc){
           w:parseFloat(b.style.width), h:parseFloat(b.style.height)};
 }
 function hearts(sc,b){
-  const btn=sc.querySelector('[data-n="Actions droite"]>div');
+  const col=sc.querySelector('[data-n="Actions droite"]'), btn=col&&col.firstElementChild;   // le cœur = 1er élément de la colonne
   if(btn&&!REDUCED) btn.animate([{transform:'scale(1)'},{transform:'scale(.86)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:320,easing:'ease-out'});
   for(let i=0;i<6;i++){ const h=document.createElement('div'); h.className='heart'; h.textContent=['❤️','🧡','💖'][i%3];
     h.style.left=(b.x+b.w/2-11+(Math.random()*8-4))+'px'; h.style.top=(b.y-6)+'px'; h.style.setProperty('--dx',(Math.random()*-46-6)+'px');
@@ -710,7 +714,7 @@ vid.src='img/live.mp4';
 function fromHash(){
   let h=location.hash.slice(1)||'home'; h=ALIAS[h]||h; if(!S[h]) h='p1';
   if(h===cur) return;
-  if(h==='h0'||h==='p1'||h==='l0'||h==='w2'||h==='o1'||h==='f1') resetState();
+  if(h==='h0'||h==='p1'||h==='l0'||h==='w1'||h==='w2'||h==='o1'||h==='f1') resetState();
   go(h,{fade:1});
 }
 window.addEventListener('hashchange',fromHash);
