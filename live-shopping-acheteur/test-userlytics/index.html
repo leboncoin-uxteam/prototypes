@@ -30,6 +30,15 @@
   .fit{width:var(--fitw,100%);margin:0 auto;position:relative}
   .layer.page{--k:var(--kp,1)} .layer.live{--k:var(--kl,1)}
   .region{position:relative;width:100%;overflow:hidden}
+  .layer.live .fit{height:100%;display:flex;flex-direction:column}
+  .layer.live .fit::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 20%,rgba(0,0,0,0) 55%,rgba(0,0,0,.75) 100%)}
+  .layer.live .region{z-index:1;flex:none}
+  .layer.live .region.push{margin-top:auto}
+  .layer.live .region.r-foot{overflow:visible}
+  .layer.live .dimlive{position:absolute;inset:0;z-index:2;background:rgba(32,39,48,.72);pointer-events:none}
+  .layer.live .region.r-sheet{z-index:3}
+  .layer.live .region.abs{position:absolute;left:0;bottom:0}
   /* Écran Figma natif : 375 px de large, mis à l'échelle du téléphone */
   .scr{position:absolute;left:0;top:0;width:375px;transform-origin:0 0;color:#152233;user-select:none}
   .fs{position:relative}
@@ -245,9 +254,17 @@ const S={
   f4:{kind:'live',heart:354,snack:{},timer:[4000,()=>go('f5')]},
   f5:{kind:'live',heart:354}
 };
+/* Live responsive : l'écran Figma (812 px) est coupé en 2. Le haut (0–160) reste en haut, le bas (300–812) reste en bas.
+   Entre les deux, seulement la vidéo : elle s'étire sur les grands écrans et se resserre sur les petits. */
+const HEAD=160, FOOT=300;
+function liveRegions(s){
+  if(s.sheet) return [[0,s.sheet,'top'],[s.sheet,812-s.sheet,'sheet',{abs:1}]];   // sheet collée en bas, le live (assombri) derrière
+  return [[0,HEAD,'top'],[FOOT,812-FOOT,'foot',{push:1}]];
+}
 const ALIAS={home:'h0',avant:'p1',live:'w1',offre:'o1',prixfixe:'f1'};
 for(const [id,s] of Object.entries(S)){
   s.id=id; s.h=s.h||812;
+  if(!s.regions && s.kind==='live') s.regions = liveRegions(s);
   if(!s.regions) s.regions = s.sheet? [[0,s.sheet,'top'],[s.sheet,812-s.sheet,'sheet']] : [[0,s.h]];
 }
 
@@ -491,9 +508,12 @@ function buildLayer(id){
   const s=S[id];
   const L=document.createElement('div'); L.className='layer '+s.kind+(id==='h0'?' nosb16':s.kind==='page'&&s.sbMode!=='overlay'?' nosb':'');
   const items=s.ov?s.ov():[];
-  let host=L; if(s.kind==='live'){ host=document.createElement('div'); host.className='fit'; L.appendChild(host); }
+  let host=L; if(s.kind==='live'){ host=document.createElement('div'); host.className='fit'; L.appendChild(host);
+    if(s.sheet){ const d=document.createElement('div'); d.className='dimlive'; host.appendChild(d); } }
+  const LIVE=s.kind==='live';
+  const inR=(y,top,h)=>y>=top && y<top+h;
   s.regions.forEach(([top,h,type,opt={}])=>{
-    const r=document.createElement('div'); r.className='region'+(type==='sticky'?' sticky':'')+(type?' r-'+type:'');
+    const r=document.createElement('div'); r.className='region'+(type==='sticky'?' sticky':'')+(type?' r-'+type:'')+(opt.push?' push':'')+(opt.abs?' abs':'');
     r.style.aspectRatio=`375 / ${h}`;
     const sc=document.createElement('div'); sc.className='scr'; sc.style.height=s.h+'px';
     sc.style.transform=`scale(var(--k)) translateY(${-top}px)`;
@@ -501,6 +521,9 @@ function buildLayer(id){
     // Barre flottante (tab bar en verre) : seule dans sa région, posée par-dessus le contenu
     if(opt.only){ [...dom.children].forEach(c=>{ if(c.dataset.n!==opt.only) c.remove(); }); dom.style.background='transparent'; }
     if(opt.drop) dom.querySelectorAll(`:scope>[data-n="${opt.drop}"]`).forEach(c=>c.remove());
+    if(LIVE) [...dom.children].forEach(c=>{ const n=c.dataset.n||'', y=parseFloat(c.style.top)||0;
+      if(/^(Dégradés|Overlay)$/.test(n) || /^Vidéo/.test(n)) return c.remove();
+      if(!inR(y,top,h)) c.remove(); });
     if(opt.float) r.style.marginTop=`calc(${-h}px * var(--k))`;
     sc.appendChild(dom); if(s.carousel&&!opt.only) carousel(sc,s.carousel);
     items.forEach(o=>{ const el=document.createElement('div'); el.className='ov '+(o.cls||''); el.innerHTML=o.html||''; place(el,o); sc.appendChild(el); });
@@ -509,11 +532,12 @@ function buildLayer(id){
     if(s.info) dom.querySelectorAll('[data-n="#info"]').forEach(i=>{ const o={x:absX(i)-10,y:absY(i)-10,w:36,h:36};
       if(o.y<top||o.y>top+h) return; const el=document.createElement('div'); el.className='hs'; place(el,o);
       el.onclick=e=>{ e.stopPropagation(); infoSheet(); }; sc.appendChild(el); });
-    (s.hs||[]).forEach(o=>{ const el=document.createElement('div'); el.className='hs'; place(el,o);
+    const clip=o=>{ if(!LIVE) return o; const a=Math.max(o.y,top), b=Math.min(o.y+o.h,top+h); return b>a?{...o,y:a,h:b-a}:null; };
+    (s.hs||[]).forEach(o0=>{ const o=clip(o0); if(!o) return; const el=document.createElement('div'); el.className='hs'; place(el,o);
       el.onclick=e=>{ e.stopPropagation(); o.act? o.act() : go(o.go,{back:o.back}); }; sc.appendChild(el); });
-    if(s.kind==='live'){ const el=document.createElement('div'); el.className='hs'; place(el,{x:323,y:8,w:44,h:44});
+    if(LIVE && top===0){ const el=document.createElement('div'); el.className='hs'; place(el,{x:323,y:8,w:44,h:44});
       el.onclick=e=>{ e.stopPropagation(); resetState(); go('h0',{fade:1}); }; sc.appendChild(el); }
-    if(s.heart){ const b=heartBtn(sc); const el=document.createElement('div'); el.className='hs'; place(el,b);
+    if(s.heart && (!LIVE || sc.querySelector('[data-n="Actions droite"]'))){ const b=heartBtn(sc); const el=document.createElement('div'); el.className='hs'; place(el,b);
       el.onclick=e=>{ e.stopPropagation(); hearts(sc,b); }; sc.appendChild(el); }
     r.appendChild(sc); host.appendChild(r);
   });
@@ -591,15 +615,15 @@ async function go(id,opts={}){
   if(!old){ stage.appendChild(nl); }
   else if(f.kind==='live' && to.kind==='live' && !f.sheet && to.sheet){          // sheet qui monte
     stage.appendChild(nl);
-    const top=nl.querySelector('.r-top'), sh=nl.querySelector('.r-sheet');
-    await Promise.all([anim(top,[{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'}),
+    const tops=[...nl.querySelectorAll('.fit>:not(.r-sheet)')], sh=nl.querySelector('.r-sheet');
+    await Promise.all([...tops.map(t=>anim(t,[{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'})),
                        anim(sh,[{transform:'translateY(100%)'},{transform:'translateY(0)'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})]);
     old.remove();
   }
   else if(f.kind==='live' && to.kind==='live' && f.sheet && !to.sheet){          // sheet qui descend
     stage.insertBefore(nl,old);
-    const top=old.querySelector('.r-top'), sh=old.querySelector('.r-sheet');
-    await Promise.all([anim(top,[{opacity:1},{opacity:0}],{duration:260,easing:'ease-in'}),
+    const tops=[...old.querySelectorAll('.fit>:not(.r-sheet)')], sh=old.querySelector('.r-sheet');
+    await Promise.all([...tops.map(t=>anim(t,[{opacity:1},{opacity:0}],{duration:260,easing:'ease-in'})),
                        anim(sh,[{transform:'translateY(0)'},{transform:'translateY(100%)'}],{duration:280,easing:'cubic-bezier(.4,0,1,1)'})]);
     old.remove();
   }
@@ -738,7 +762,7 @@ document.querySelectorAll('.panel input').forEach(inp=>{
 const phoneEl=document.getElementById('phone');
 function fit(){
   phoneEl.style.zoom = innerWidth>820 ? Math.min(1,(innerHeight-48)/832) : '';
-  const fw=Math.min(phoneEl.clientWidth, phoneEl.clientHeight*375/812);
+  const fw=Math.min(phoneEl.clientWidth, phoneEl.clientHeight*375/(HEAD+812-FOOT));
   phoneEl.style.setProperty('--fitw', fw+'px');
   phoneEl.style.setProperty('--kl', fw/375);
   phoneEl.style.setProperty('--kp', phoneEl.clientWidth/375);
