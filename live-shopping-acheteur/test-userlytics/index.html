@@ -36,6 +36,8 @@
   .layer.live .region{z-index:1;flex:none}
   .layer.live .region.push{margin-top:auto}
   .layer.live .region.r-foot{overflow:visible}
+  .layer.live .r-foot .scr,.layer.live .r-foot .fs{pointer-events:none}
+  .layer.live .r-foot .scr>*:not(.fs),.layer.live .r-foot .fs>*{pointer-events:auto}
   .layer.live .dimlive{position:absolute;inset:0;z-index:2;background:rgba(32,39,48,.72);pointer-events:none}
   .layer.live .region.r-sheet{z-index:3}
   .layer.live .region.abs{position:absolute;left:0;bottom:0}
