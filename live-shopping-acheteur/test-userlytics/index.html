@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live leboncoin · Prototype de test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;font-family:"Nunito Sans",system-ui,sans-serif}
+  body{background:#eef0f3;display:flex;align-items:center;justify-content:center;gap:40px;overflow:hidden}
+  .phone{position:relative;width:375px;height:812px;border-radius:4px;overflow:hidden;background:#152233;
+    box-shadow:0 0 0 2px #1b1b1f,0 30px 60px rgba(0,0,0,.25);isolation:isolate}
+
+  /* Fond du live : vidéo si img/live.mp4 existe, sinon photo avec léger mouvement */
+  #bg{position:absolute;inset:0;z-index:0;overflow:hidden;transition:opacity .35s ease}
+  #bg.off{opacity:0}
+  #bg img,#bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #bg img{animation:kb 16s ease-in-out infinite alternate;transform-origin:45% 40%}
+  #bg video{display:none}
+  #bg.has-video video{display:block} #bg.has-video img{display:none}
+  @keyframes kb{0%{transform:scale(1.02) translate(0,0)}50%{transform:scale(1.07) translate(-1%,-1.2%)}100%{transform:scale(1.04) translate(1%,.4%)}}
+
+  #stage{position:absolute;inset:0;z-index:1}
+  .layer{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;will-change:transform,opacity}
+  .layer::-webkit-scrollbar{display:none}
+  .layer.page{background:#fff}
+  .layer.live{overflow:hidden}
+  .fit{width:var(--fitw,100%);margin:0 auto;position:relative}
+  .layer.page{--k:var(--kp,1)} .layer.live{--k:var(--kl,1)}
+  .region{position:relative;width:100%;overflow:hidden}
+  /* Écran Figma natif : 375 px de large, mis à l'échelle du téléphone */
+  .scr{position:absolute;left:0;top:0;width:375px;transform-origin:0 0;color:#152233;user-select:none}
+  .fs{position:relative}
+  .fs div,.fs i{position:absolute}
+  .fs i.v{display:block;background-size:100% 100%;background-repeat:no-repeat}
+  .fs .t{overflow-wrap:break-word}
+  .sticky{position:sticky;bottom:0;z-index:5}
+  .hs{position:absolute;cursor:pointer;border-radius:12px;z-index:4}
+  .hscroll{overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none;overscroll-behavior-x:contain}
+  .hscroll::-webkit-scrollbar{display:none}
+  .layer.hint [data-n="#card-bigmamma"]{outline:2px solid rgba(32,120,255,.7);outline-offset:3px;border-radius:12px}
+  .layer.hint .hs{background:rgba(32,120,255,.22);outline:2px solid rgba(32,120,255,.7)}
+  .ov{position:absolute;z-index:3;pointer-events:none}
+  .fs .t.legal{font-size:12px;line-height:16px}
+  .fs .sparktag{display:flex!important;align-items:center;box-sizing:border-box;border-radius:4px}
+  .fs i.v[data-done]{background:none!important}
+  .fs i.v[data-done]::after{content:"";position:absolute;inset:0;background:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="%231d6340"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>') center/contain no-repeat}
+  .outbid{position:absolute;z-index:5;background:#ffe9de;color:#89380f;border-radius:16px;box-shadow:inset 0 0 0 2px #ec5a13,0 6px 18px rgba(0,0,0,.2);display:flex;align-items:center;gap:8px;padding:0 0 0 16px;box-sizing:border-box;font-size:14px;line-height:20px}
+  .outbid *{position:static!important} .outbid b{font-weight:700} .outbid .ic{flex:none;width:24px;height:24px} .outbid .tx{flex:1}
+  .outbid .x{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:auto}
+  .fs .cbinfo{background:#c2e0fa;border-radius:16px;box-sizing:border-box;padding:16px;font-size:16px;line-height:24px;color:#0c5291}
+  .fs .t.legal p{margin:0 0 8px}
+  .layer.page.nosb{top:calc(-59px * var(--kp,1))}
+  .layer.page.nosb16{top:calc(-43px * var(--kp,1))}
+  #sb{display:none!important}
+  .ov.rowdone{background:#e0f2e9;border-radius:12px;display:flex;align-items:center;gap:12px;padding:0 12px;box-sizing:border-box;font-size:14px;color:#1d6340;font-weight:700}
+  /* Bottom sheet par-dessus une page (« i » des articles) */
+  .psheet{position:absolute;inset:0;z-index:12}
+  .psheet .dim{position:absolute;inset:0;background:rgba(21,34,51,.45)}
+  .psheet .box{position:absolute;left:0;bottom:0;width:375px;transform-origin:0 100%;transform:scale(var(--kp,1))}
+  .psheet .box>.fs{position:relative}
+  .psheet [data-n="#close"],.psheet [data-n="#ok"]{cursor:pointer}
+  .psheet [data-n="#close"]::after{content:"";position:absolute;inset:-12px}
+  .check{border-radius:4px;background:#0d2c54 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+  .fs [data-n="#spinner"]{animation:spin .8s linear infinite}
+  .toast{position:absolute;left:0;width:375px;z-index:8;transform:scale(var(--kp,1));transform-origin:0 100%;cursor:pointer}
+  .toast>div{position:absolute;left:16px;top:0}
+  .toast div,.toast i{position:absolute}
+  .toast i.v{display:block;background-size:100% 100%}
+  .radio{border-radius:50%;border:2px solid #0d2c54;background:#fff;display:flex;align-items:center;justify-content:center}
+  .radio::after{content:"";width:12px;height:12px;border-radius:50%;background:#0d2c54}
+  .btn{border-radius:28px;background:#ec5a13;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center}
+  .val{font-size:16px;color:#1a1a1a;display:flex;align-items:center;white-space:nowrap}
+  .dyn{font-size:14px;line-height:20px;color:#152233;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fs .chrono{font-variant-numeric:tabular-nums;transition:color .3s;transform-origin:85% 50%}
+  .fs .chrono.last{color:#ff8b4d !important}
+  .fs .chrono.tick{animation:tick .35s ease}
+  @keyframes tick{0%{transform:scale(1.18)}100%{transform:scale(1)}}
+  .snack{position:absolute;z-index:3;pointer-events:none}
+  .snack img{width:100%;display:block}
+  .spinner{position:absolute;z-index:3;left:50%;width:36px;height:36px;margin-left:-18px;border-radius:50%;
+    border:3px solid #dfe3e8;border-top-color:#ec5a13;animation:spin .8s linear infinite;pointer-events:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .minisp{position:absolute;width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite}
+  .cdsnack div{position:absolute}
+
+  /* Barre d'état iOS fixe */
+  #sb{position:absolute;top:0;left:0;right:0;height:calc(59px * var(--kp,1));z-index:10;pointer-events:none;transition:background .2s,color .2s;color:#fff}
+  #sb .in{position:absolute;left:0;top:0;width:375px;height:59px;transform:scale(var(--kp,1));transform-origin:0 0}
+  #sb .tm{position:absolute;left:24px;top:13px;width:54px;text-align:center;font:600 15px/20px -apple-system,"SF Pro Text",system-ui,sans-serif;letter-spacing:-.5px}
+  #sb .isl{position:absolute;left:109.5px;top:11px;width:156px;height:37px;border-radius:18.5px;background:#000}
+  #sb .rs{position:absolute;left:277px;top:16px;width:74px;height:13px}
+  #sb .rs svg{display:block;width:74px;height:13px}
+  #sb.dark{color:#000}
+  #sb.solid{background:#fff;color:#000}
+
+  #fx{position:absolute;inset:0;z-index:9;pointer-events:none}
+  .heart{position:absolute;z-index:9;font-size:22px;pointer-events:none;animation:float 1.6s ease-out forwards}
+  @keyframes float{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-180px) scale(1.15)}}
+
+  .end{position:absolute;inset:0;z-index:20;background:rgba(255,255,255,.97);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;padding:32px;gap:12px;animation:fadein .35s ease}
+  .end h2{margin:0;font-size:22px;color:#1a1a1a}
+  .end p{margin:0;color:#4a4f57;font-size:16px;line-height:1.4}
+  .end button{margin-top:12px;border:1.5px solid #0d2c54;background:#fff;color:#0d2c54;font:inherit;font-weight:700;
+    padding:12px 22px;border-radius:24px;cursor:pointer}
+  .pill{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:12;background:#152233;color:#fff;font-size:13px;
+    font-weight:700;padding:8px 14px;border-radius:20px;white-space:nowrap;animation:fadein .4s ease;pointer-events:none}
+  @keyframes fadein{from{opacity:0}to{opacity:1}}
+
+  .panel{width:300px;font-size:14px;color:#1a1a1a;background:#fff;border-radius:16px;padding:20px;box-shadow:0 4px 20px rgba(0,0,0,.08)}
+  .panel h1{font-size:16px;margin:0 0 4px}
+  .panel .sub{color:#6b7280;margin:0 0 14px;font-size:12px}
+  .panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#6b7280;margin:16px 0 6px}
+  .panel a{display:block;color:#0d2c54;text-decoration:none;padding:5px 0;font-weight:700}
+  .panel a small{color:#6b7280;font-weight:400}
+  .panel label{display:flex;gap:8px;align-items:flex-start;padding:4px 0;cursor:pointer}
+  .panel code{display:block;margin-top:8px;font-size:11px;background:#f3f4f6;padding:8px;border-radius:8px;word-break:break-all}
+
+  @media (max-width:820px){
+    body{display:block;background:#000}
+    .panel{display:none}
+    .phone{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+  }
+  body.clean .panel{display:none}
+  @media (prefers-reduced-motion:reduce){ #bg img{animation:none} .heart{display:none} }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div id="bg" class="off"><img src="img/live-photo.jpg" alt=""><video id="vid" muted loop playsinline preload="auto"></video></div>
+  <div id="stage"></div>
+  <canvas id="fx"></canvas>
+  <div id="sb"><div class="in"><div class="tm">9:41</div><i class="isl"></i><span class="rs"><svg overflow="visible" width="74" height="13" viewBox="0 0 73.9998 12.9989" fill="none" xmlns="http://www.w3.org/2000/svg"> <g> <g> <path d="M46.9937 2.66862C46.9937 1.19586 48.1876 0.00195312 49.6603 0.00195312H68.7492C70.2219 0.00195312 71.4159 1.19586 71.4159 2.66862V10.3322C71.4159 11.805 70.2219 12.9989 68.7492 12.9989H49.6603C48.1876 12.9989 46.9937 11.805 46.9937 10.3322V2.66862ZM49.6603 1.00195H68.7492C69.6697 1.00195 70.4159 1.74815 70.4159 2.66862V10.3322C70.4159 11.2527 69.6697 11.9989 68.7492 11.9989H49.6603C48.7398 11.9989 47.9937 11.2527 47.9937 10.3322V2.66862C47.9937 1.74815 48.7398 1.00195 49.6603 1.00195Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor" fill-opacity="0.4"/> <path d="M73.9998 6.50061C73.9998 7.5019 73.4188 8.40567 72.5255 8.79418V4.20703C73.4188 4.59554 73.9998 5.49931 73.9998 6.50061Z" fill="currentColor" fill-opacity="0.4"/> </g> <path d="M49.2141 3.39688C49.2141 2.78936 49.7066 2.29688 50.3141 2.29688H68.0959C68.7034 2.29688 69.1959 2.78936 69.1959 3.39688V9.60665C69.1959 10.2142 68.7034 10.7066 68.0959 10.7066H50.3141C49.7066 10.7066 49.2141 10.2142 49.2141 9.60665V3.39688Z" fill="currentColor"/> <path d="M32.9297 2.61161C35.3895 2.61172 37.7553 3.58814 39.5381 5.33905C39.6723 5.47423 39.8869 5.47252 40.0191 5.33523L41.3024 3.99731C41.3694 3.92768 41.4067 3.83335 41.4061 3.73521C41.4056 3.63707 41.3672 3.5432 41.2995 3.47438C36.6203 -1.15813 29.2383 -1.15813 24.5591 3.47438C24.4914 3.54315 24.4529 3.63699 24.4523 3.73513C24.4517 3.83327 24.4889 3.92762 24.5558 3.99731L25.8395 5.33523C25.9716 5.47273 26.1863 5.47444 26.3205 5.33905C28.1035 3.58802 30.4696 2.6116 32.9297 2.61161ZM32.9297 6.96443C34.2812 6.96435 35.5845 7.4833 36.5863 8.42047C36.7218 8.55347 36.9353 8.55059 37.0674 8.41397L38.3492 7.07605C38.4167 7.00587 38.4541 6.91067 38.4532 6.81174C38.4522 6.71282 38.4129 6.61842 38.344 6.54968C35.2932 3.61805 30.5687 3.61805 27.5179 6.54968C27.449 6.61842 27.4097 6.71286 27.4088 6.81182C27.4079 6.91078 27.4455 7.00598 27.5131 7.07605L28.7945 8.41397C28.9266 8.55059 29.1401 8.55347 29.2756 8.42047C30.2768 7.48392 31.579 6.96501 32.9297 6.96443ZM35.4973 9.89312C35.4993 9.99232 35.4615 10.088 35.393 10.1575L33.1757 12.469C33.1107 12.5369 33.0221 12.5752 32.9297 12.5752C32.8372 12.5752 32.7486 12.5369 32.6836 12.469L30.466 10.1575C30.3975 10.0879 30.3598 9.99224 30.3618 9.89303C30.3639 9.79383 30.4054 9.69989 30.4767 9.63339C31.8927 8.39614 33.9666 8.39614 35.3826 9.63339C35.4539 9.69994 35.4954 9.79391 35.4973 9.89312Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/> <path d="M17.7616 0.385249H16.6515C16.0384 0.385249 15.5414 0.898683 15.5414 1.53204V11.4709C15.5414 12.1042 16.0384 12.6176 16.6515 12.6176H17.7616C18.3747 12.6176 18.8717 12.1042 18.8717 11.4709V1.53204C18.8717 0.898683 18.3747 0.385249 17.7616 0.385249ZM11.471 3.06109H12.5811C13.1942 3.06109 13.6912 3.57452 13.6912 4.20787V11.4709C13.6912 12.1042 13.1942 12.6176 12.5811 12.6176H11.471C10.8579 12.6176 10.3609 12.1042 10.3609 11.4709V4.20787C10.3609 3.57452 10.8579 3.06109 11.471 3.06109ZM7.40067 5.73692H6.29057C5.67748 5.73692 5.18047 6.25036 5.18047 6.88371V11.4709C5.18047 12.1042 5.67748 12.6176 6.29057 12.6176H7.40067C8.01376 12.6176 8.51077 12.1042 8.51077 11.4709V6.88371C8.51077 6.25036 8.01376 5.73692 7.40067 5.73692ZM2.2202 8.0305H1.1101C0.497009 8.0305 0 8.54393 0 9.17728V11.4709C0 12.1042 0.497009 12.6176 1.1101 12.6176H2.2202C2.83329 12.6176 3.3303 12.1042 3.3303 11.4709V9.17728C3.3303 8.54393 2.83329 8.0305 2.2202 8.0305Z" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"/> </g> </svg></span></div></div>
+</div>
+
+<aside class="panel" id="panel">
+  <h1>Live leboncoin · Proto de test (v3 · HTML natif)</h1>
+  <p class="sub">Panneau visible seulement sur ordinateur (masqué sur mobile ou avec <b>?clean</b>). Écrans : page Figma « ▶️ Proto test Userlytics ».</p>
+  <h3>Points de départ</h3>
+  <a href="#home">0. Home <small>· carrousel Live en haut</small></a>
+  <a href="#avant">1. Se préparer avant le live <small>· live à venir Sneak Shop</small></a>
+  <a href="#live">2. Live en cours : préparation puis offre <small>· parcours unique</small></a>
+  <a href="#prixfixe">3. Acheter à prix fixe</a>
+  <h3>Variantes</h3>
+  <label><input type="checkbox" data-k="carte" data-v="enregistree"> Carte déjà enregistrée (OCP)</label>
+  <label><input type="checkbox" data-k="3ds" data-v="refus"> La 1re vérification de carte échoue</label>
+  <label><input type="checkbox" data-k="vendeur" data-v="refuse"> Le vendeur refuse l'offre</label>
+  <label><input type="checkbox" data-k="course" data-v="perdue"> Prix fixe : quelqu'un a été plus rapide</label>
+  <h3>Lien pour Userlytics</h3>
+  <code id="link"></code>
+</aside>
+
+<script src="screens.js"></script>
+<script>
+/* ================= Config ================= */
+const params=new URLSearchParams(location.search);
+const cfg={carte:params.get('carte')||'','3ds':params.get('3ds')||'',vendeur:params.get('vendeur')||'',course:params.get('course')||''};
+if(params.has('clean')) document.body.classList.add('clean');
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= État ================= */
+const RELAIS=[['Tabac de la Mairie','Mondial Relay'],['Lms live mobile services','Shop2Shop'],['Locker franks hot dog','Mondial Relay']];
+const st={relais:null,carteRemplie:false,refusVu:false,chrono:58,optin:false};
+const CHECK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" fill="#1d6340"/><path d="M7.5 12.3l3 3 6-6.3" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const relaisChoisi=()=>RELAIS[st.relais??0];
+
+/* ================= Écrans =================
+   Coordonnées en px de l'écran Figma (375 de large).
+   kind : 'page' (fond blanc) ou 'live' (interface transparente sur la vidéo).
+   sheet : y du haut de la bottom sheet (anime la montée).            */
+const END_TXT="C'est la fin de cette étape. Revenez sur Userlytics pour répondre aux questions.";
+const btnCTA=(y,go,h=48)=>({x:28,y,w:315,h,go});
+const S={
+  /* ---- 0 · Home (point d'entrée) ---- */
+  h0:{kind:'page',h:2215,regions:[[0,2215,'',{drop:'Tab bar 🍎'}],[2123,92,'sticky',{only:'Tab bar 🍎',float:1}]],carousel:{'#card-bigmamma':'w2','#card-sneakshop':'p1'}},
+
+  /* ---- 1 · Avant le live ---- */
+  p1:{kind:'page',h:1313,regions:[[0,1156],[1156,157,'sticky']],sbMode:'overlay',hs:[
+      {x:12,y:16,w:48,h:48,go:'h0',back:1},{x:16,y:476,w:343,h:48,go:'p2'},{x:16,y:532,w:343,h:48,go:'p2'},{x:16,y:1170,w:343,h:56,go:'p2'},{x:16,y:598,w:300,h:40,act:()=>infoSheet()}]},
+  p2:{kind:'page',h:872,regions:[[0,720],[720,152,'sticky']],hs:[
+      {x:8,y:68,w:44,h:40,act:()=>go(st.live?'w2':st.ready?'p8':'p1',{back:1})},   // depuis « Modifier » (p8), la flèche ramène à p8
+      {x:0,y:264,w:375,h:112,act:()=>pick(0)},{x:0,y:376,w:375,h:112,act:()=>pick(1)},{x:0,y:488,w:375,h:112,act:()=>pick(2)},
+      {x:16,y:732,w:343,h:48,act:()=>{ st.optin=!st.optin; refresh(); }},
+      {x:16,y:792,w:343,h:56,act:()=>{ if(st.relais===null) return hint(); if(st.live) return go(st.cardOk?'w6':(cfg.carte==='enregistree'?'p5':'p4')); go(cfg.carte==='enregistree'?'p5':'p4'); }}],
+    ov:()=>[...(st.optin?[{x:16,y:732,w:24,h:24,cls:'check'}]:[]),
+            ...(st.relais===null?[]:[{x:16,y:[280,392,504][st.relais],w:24,h:24,cls:'radio'},{x:16,y:792,w:343,h:56,cls:'btn',html:'Valider ce point relais'}])]},
+  p4:{kind:'page',h:1244,regions:[[0,1152],[1152,92,'sticky']],hs:[
+      {x:8,y:68,w:44,h:40,act:()=>go(st.live?'w2':'p2',{back:1})},
+      {x:16,y:424,w:343,h:470,act:()=>{st.carteRemplie=true;refresh();}},
+      {x:16,y:1164,w:343,h:56,act:()=>{ if(!st.carteRemplie) return hint(); go('p6'); }}],
+    ov:()=>st.carteRemplie?cardValues('p4').concat([{x:16,y:1164,w:343,h:56,cls:'btn',html:'Vérifier ma carte'}]):[]},
+  p5:{kind:'page',h:844,regions:[[0,752],[752,92,'sticky']],hs:[{x:8,y:68,w:44,h:40,act:()=>go(st.live?'w2':'p2',{back:1})},{x:16,y:764,w:343,h:56,go:'p6'}]},
+  p6:{kind:'page',h:812,timer:[2500,()=>{ if(cfg['3ds']==='refus'&&!st.refusVu){st.refusVu=true;st.carteRemplie=false;go('p7');} else if(st.live){ st.cardOk=true; if(st.relais!==null){ st.ready=true; go('w6'); } else go('w2'); } else { st.ready=true; go('p8'); } }]},
+  p7:{kind:'page',h:1386,regions:[[0,1294],[1294,92,'sticky']],hs:[
+      {x:8,y:68,w:44,h:40,act:()=>go(st.live?'w2':'p2',{back:1})},
+      {x:16,y:514,w:343,h:460,act:()=>{st.carteRemplie=true;refresh();}},
+      {x:16,y:1306,w:343,h:56,act:()=>{ if(!st.carteRemplie) return hint(); go('p6'); }}],
+    ov:()=>st.carteRemplie?cardValues('p7').concat([{x:16,y:1306,w:343,h:56,cls:'btn',html:'Vérifier ma carte'}]):[]},
+  p8:{kind:'page',h:1307,regions:[[0,1214],[1214,93,'sticky']],sbMode:'overlay',relais:1,snack:{hide:5000},
+    hs:[{x:12,y:16,w:48,h:48,go:'h0',back:1},{x:290,y:508,w:68,h:40,go:'p2'},{x:290,y:584,w:68,h:40,go:'p4'},{x:16,y:656,w:300,h:40,act:()=>infoSheet()}]},
+
+  /* ---- 2 · Live en cours, pas préparé ---- */
+  l0:{kind:'page',h:1319,regions:[[0,1162],[1162,157,'sticky']],sbMode:'overlay',hs:[
+      {x:12,y:16,w:48,h:44,go:'h0',back:1},
+      {x:16,y:472,w:343,h:48,go:'w2'},{x:16,y:528,w:343,h:48,go:'w2'},
+      {x:16,y:1177,w:343,h:54,go:'w1'},{x:16,y:1239,w:343,h:54,go:'w2'},{x:16,y:596,w:300,h:40,act:()=>infoSheet()}]},
+  w1:{kind:'live',heart:342,hs:[btnCTA(734,'w2'),{x:319,y:504,w:40,h:40,go:'w2'}]},
+  w2:{kind:'live',sheet:534,hs:[{x:0,y:0,w:375,h:534,go:'w1'},{x:326,y:556,w:40,h:40,go:'w1'},
+      {x:16,y:658,w:343,h:48,act:()=>{ st.live=true; go('p2'); }},{x:16,y:714,w:343,h:48,act:()=>{ st.live=true; go(cfg.carte==='enregistree'?'p5':'p4'); }}],
+    ov:()=>[...(st.relais===null?[]:[{x:16,y:658,w:343,h:48,cls:'rowdone',html:CHECK+'<span>'+relaisChoisi()[0]+'</span>'}]),
+            ...(st.cardOk?[{x:16,y:714,w:343,h:48,cls:'rowdone',html:CHECK+'<span>Visa •••• 4242 · vérifiée</span>'}]:[])]},
+  w3:{kind:'live',sheet:150,hs:[{x:0,y:0,w:375,h:150,go:'w1'},{x:326,y:172,w:40,h:40,go:'w1'},
+      {x:0,y:346,w:375,h:112,act:()=>pick(0)},{x:0,y:458,w:375,h:112,act:()=>pick(1)},{x:0,y:570,w:375,h:74,act:()=>pick(2)},
+      {x:16,y:660,w:343,h:48,act:()=>{ st.optin=!st.optin; refresh(); }},
+      {x:16,y:724,w:343,h:56,act:()=>{ if(st.relais===null) return hint(); go('w4'); }}],
+    ov:()=>[...(st.optin?[{x:16,y:660,w:24,h:24,cls:'check'}]:[]),...(st.relais===null?[]:[{x:16,y:[362,474,586][st.relais],w:24,h:24,cls:'radio'}])]},
+  w4:{kind:'live',sheet:36,hs:[{x:326,y:58,w:40,h:40,go:'w1'},{x:16,y:724,w:343,h:56,go:'w5'}]},
+  w5:{kind:'live',sheet:107,spinner:440,timer:[2500,()=>go('w6')]},
+  w6:{kind:'live',heart:332,chrono:[310,692,{start:40,min:20}],snack:{hide:5000},
+      hs:[btnCTA(724,'o3a'),{x:319,y:494,w:40,h:40,go:'w7'},{x:301,y:564,w:52,h:52,act:closeSnack}]},
+  w7:{kind:'live',sheet:512,relais:1,
+      hs:[{x:0,y:0,w:375,h:512,go:'w6'},{x:326,y:534,w:40,h:40,go:'w6'},
+          {x:290,y:648,w:68,h:40,act:()=>{ st.live=true; go('p2'); }},{x:290,y:724,w:68,h:40,act:()=>{ st.live=true; go(cfg.carte==='enregistree'?'p5':'p4'); }},]},
+
+  /* ---- 3 · Offres ---- */
+  o1:{kind:'live',heart:332,chrono:[310,692,{start:58,min:5}],hs:[btnCTA(724,'o3a')]},
+  o3a:{kind:'live',heart:332,chrono:[310,700,{min:20}],timer:[6000,()=>go('o2')]},
+  o2:{kind:'live',heart:332,chrono:[310,692,{min:12}],hs:[btnCTA(724,'o3')]},
+  o3:{kind:'live',heart:332,chrono:[310,700,{set:10,min:0,onEnd:()=>go('o4')}]},
+  o4:{kind:'live',heart:330,timer:[11000,()=>go(cfg.vendeur==='refuse'?'o6':'o5')]},
+  o5:{kind:'live',heart:332,confetti:1,snack:{},
+      hs:[{...btnCTA(720,null),act:()=>finish('Offre acceptée',END_TXT)}]},
+  o6:{kind:'live',heart:332,snack:{}},
+
+  /* ---- 4 · Prix fixe ---- */
+  f1:{kind:'live',heart:354,hs:[btnCTA(714,'f2',48)]},
+  f2:{kind:'live',heart:354,count:5,
+      hs:[{x:259,y:578,w:100,h:44,go:'f1'}]},      // « Annuler » : on revient à la carte, rien n'est débité
+  f3:{kind:'live',heart:404,confetti:1,snack:{},
+      hs:[{...btnCTA(742,null),act:()=>finish('Achat confirmé',END_TXT)}]},
+  f4:{kind:'live',heart:354,snack:{},timer:[4000,()=>go('f5')]},
+  f5:{kind:'live',heart:354}
+};
+const ALIAS={home:'h0',avant:'p1',live:'w2',offre:'o1',prixfixe:'f1'};
+for(const [id,s] of Object.entries(S)){
+  s.id=id; s.h=s.h||812;
+  if(!s.regions) s.regions = s.sheet? [[0,s.sheet,'top'],[s.sheet,812-s.sheet,'sheet']] : [[0,s.h]];
+}
+
+/* ================= Moteur ================= */
+const stage=document.getElementById('stage'), bg=document.getElementById('bg'), sbEl=document.getElementById('sb');
+let cur=null, curLayer=null, timers=[], tickTimer=null;
+
+const CARD_LABELS=['Nom sur la carte','Numéro de la carte','Date d’expiration','Code de sécurité'];
+function absX(el){ let x=0; while(el&&!el.classList.contains('fs')){ x+=parseFloat(el.style.left)||0; el=el.parentElement; } return x; }
+function absY(el){ let y=0; while(el&&!el.classList.contains('fs')){ y+=parseFloat(el.style.top)||0; el=el.parentElement; } return y; }
+function cardValues(id){ const v=['Léa Buisson','4242 4242 4242 4242','09/28','123'], ts=[...template(id).querySelectorAll('.t')];
+  return CARD_LABELS.map((l,i)=>{ const t=ts.find(x=>x.textContent.trim()===l); return t?{x:48,y:absY(t)+38,w:260,h:24,cls:'val',html:v[i]}:null; }).filter(Boolean); }
+/* Julie dépasse l'offre : la card tremble avec un halo orange, un bandeau « Vous avez été dépassé » glisse au-dessus, le prix s'anime, vibration */
+function outbid(){
+  const card=curLayer.querySelector('[data-n^="Card produit live"]'); if(!card) return;
+  const sc=card.parentElement, top=parseFloat(card.style.top);
+  let chatIn=null; const ban=document.createElement('div'); ban.className='outbid';
+  ban.style.cssText=`left:16px;top:${top-58}px;width:343px;height:48px`;
+  ban.style.height='64px'; ban.style.top=(top-72)+'px';
+  ban.innerHTML='<svg class="ic" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#89380f" stroke-width="2"/><rect x="11" y="6.5" width="2" height="7" rx="1" fill="#89380f"/><circle cx="12" cy="16.6" r="1.2" fill="#89380f"/></svg>'
+    +'<div class="tx"><b>julie_r</b> vous a dépassé : 3,99 €<br><b>Reprenez la tête</b></div>'
+    +'<div class="x" aria-label="Fermer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="#89380f" stroke-width="2" stroke-linecap="round"/></svg></div>';
+  ban.querySelector('.x').onclick=e=>{ e.stopPropagation(); anim(ban,[{opacity:1},{opacity:0,transform:'translateY(8px)'}],{duration:220}).then(()=>ban.remove());
+    if(chatIn) anim(chatIn,[{opacity:0},{opacity:1}],{duration:220}); };
+  sc.appendChild(ban);
+  chatIn=sc.querySelector('[data-n="Écrire"]'); if(chatIn) anim(chatIn,[{opacity:1},{opacity:0}],{duration:200});
+  anim(ban,[{opacity:0,transform:'translateY(16px) scale(.96)'},{opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'});
+  anim(card,[{transform:'translateX(0)',boxShadow:'0 0 0 0 rgba(236,90,19,0)'},{transform:'translateX(-8px)',offset:.15},{transform:'translateX(8px)',offset:.3},
+    {transform:'translateX(-6px)',offset:.45},{transform:'translateX(4px)',offset:.6},{transform:'translateX(0)',boxShadow:'0 0 0 3px rgba(236,90,19,.9)',offset:.75},
+    {transform:'translateX(0)',boxShadow:'0 0 0 0 rgba(236,90,19,0)'}],{duration:1100,easing:'ease-out'});
+  const price=[...card.querySelectorAll('.t')].find(t=>t.textContent.trim()==='3,99 €');
+  if(price) anim(price,[{transform:'scale(1)',color:'#fff'},{transform:'scale(1.25)',color:'#ff8b4d',offset:.3},{transform:'scale(1)',color:'#fff'}],{duration:900,delay:150,easing:'ease-out'});
+  if(navigator.vibrate) navigator.vibrate([60,40,60]);
+}
+function closeSnack(){ const sn=curLayer&&curLayer.querySelector('[data-n^="Snackbar"]'); if(!sn) return;
+  anim(sn,[{opacity:1},{opacity:0,transform:'translateY(8px)'}],{duration:220}).then(()=>sn.remove()); curLayer.querySelectorAll('.hs').forEach(h=>{ if(h.style.top==='564px') h.remove(); }); }
+function pick(i){ st.relais=i; refresh(); }
+function later(fn,ms){ timers.push(setTimeout(fn,ms)); }
+function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
+function hint(){ if(!curLayer) return; curLayer.classList.add('hint'); setTimeout(()=>curLayer&&curLayer.classList.remove('hint'),600); }
+
+/* Tout est positionné en px de l'écran Figma (375 de large) : aucun décalage possible */
+function place(el,o){ el.style.left=o.x+'px'; el.style.top=o.y+'px'; el.style.width=o.w+'px'; el.style.height=o.h+'px'; }
+
+/* ---------- Écrans HTML natifs (screens.js, généré depuis Figma) ---------- */
+const ICON_URLS=ICONS.map(svg=>URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})));
+const TPL={};
+
+/* ---------- Ajustements « versions finales » (17/12) ----------
+   Appliqués sur les écrans générés (screens.js n'est pas édité à la main) : textes de la carte à 1 €,
+   « Vente flash / La meilleure offre », « i » unique des articles, achat prix fixe avec compte à rebours. */
+{ const w6=SCREENS.w6, i=w6.indexOf('<div data-n="Snackbar'), o1=SCREENS.o1;   // parcours unique : après la préparation, on est sur « Faire une offre » (o1) + snackbar « prêt »
+  SCREENS.w6=o1.slice(0,o1.lastIndexOf('</div>'))+w6.slice(i,w6.lastIndexOf('</div>'))+'</div>'; }
+SCREENS.f2=SCREENS.f1;      // f2 = f1 + snackbar « Achat en cours » (compte à rebours de 5 s), plus de sheet de confirmation
+const TXT_FIX=[
+  [/^Nous vérifions votre carte avec un paiement[\s\S]*chaque débit\.$/,'Nous allons vérifier votre carte via une autorisation temporaire, pouvant apparaître comme 1,00 € selon votre banque. Ce montant ne sera pas débité.'],
+  [/^Votre banque vous demandera de confirmer \(3D Secure\)\.$/,'Votre banque peut vous demander d’autoriser le paiement pour compléter votre achat.'],
+  [/^Votre carte n’a pas pu être vérifiée\. Aucun montant n’a été prélevé\.$/,'Désolés, votre banque a refusé ce paiement. Veuillez contacter votre banque ou utiliser un autre moyen de paiement.'],
+  [/^Proposer une offre à 2,99 €$/,'Proposer 2,99 €'],
+  [/^Vous êtes prêt ! Faites une offre en 1 tap\.$/,'Vous êtes prêt à acheter !'],
+  [/^Proposer une offre à 4,99 €$/,'Proposer 4,99 €'],
+  [/^Proposer 50,99 €$/,'Proposer 2,99 €'],
+  [/^Carte bancaire$/,'Moyen de paiement'],
+  [/^Félicitations ! Big Mamma a accepté votre offre pour le Service à café\s*4,99 € débités sur •••• 4242\.?$/,'Félicitations ! Big Mamma a accepté votre offre. 4,99 € débités sur •••• 4242.'],
+  [/^Utiliser une autre carte$/,'Payer avec une autre carte'],
+  [/^dès (.+) · Prix fixe$/,'dès $1 - Offre à prix fixe'],
+  [/^Offres dès (.+)$/,'dès $1 - La meilleure offre'],
+  [/^8 articles au programme$/,'6 articles au programme'],
+  [/^Comment acheter pendant le live \?$/,'Comment fonctionne les ventes ?'],
+  [/^Offres$/,'La meilleure offre'],
+  [/^Prix fixe · Vente flash$/,'Vente flash'],
+  [/^Le vendeur ouvre les offres pendant[\s\S]*$/,'Vous proposez un prix, et vous n’êtes débité que si le vendeur accepte votre offre.'],
+  [/^L’article est vendu à un prix fixe, en quantité[\s\S]*$/,'Prix fixe : le premier qui achète l’emporte et est débité tout de suite.']
+];
+const INFO_SVG='<svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="position:relative;display:inline-block;vertical-align:-2px;margin-left:8px;opacity:.72"><circle cx="8" cy="8" r="7" stroke="#152233" stroke-width="1.5"/><rect x="7.25" y="7" width="1.5" height="4.5" rx=".75" fill="#152233"/><circle cx="8" cy="4.9" r=".9" fill="#152233"/></svg>';
+
+/* Lignes « Choisir votre point relais / Vérifier votre carte bancaire » : une seule ligne + chevron (version finale) */
+const CHEV='<svg style="position:absolute;left:315px;top:16px" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 3l5 5-5 5" stroke="#152233" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function compactRows(cont){
+  [...cont.children].forEach((r,i)=>{ r.style.height='48px'; r.style.top=(i*56)+'px';
+    const [ic,txt,act]=r.children; ic.style.top='12px';
+    const [t1,t2]=txt.children; t1.style.display='none'; txt.style.top='14px'; txt.style.height='20px'; txt.style.width='250px';
+    t2.style.top='0px'; t2.style.width='250px'; t2.textContent=i===0?'Choisir votre point relais':'Vérifier votre carte bancaire';
+    act.style.display='none'; r.insertAdjacentHTML('beforeend',CHEV); });
+  cont.style.height='104px';
+}
+const INTRO='Renseignez vos informations pour faire une offre ou acheter.';
+function patchPrep(id,fs){
+  const hd=[...fs.querySelectorAll('.t')].find(t=>/^Renseignez vos informations/.test(t.textContent.trim())); if(!hd) return;
+  hd.textContent=INTRO; hd.style.height='40px';
+  if(id==='p1'||id==='l0'){
+    const hdBlock=hd.parentElement, prep=hdBlock.parentElement, rows=[...prep.children].find(c=>c!==hdBlock);
+    hdBlock.style.height='68px'; rows.style.top='84px'; compactRows(rows); prep.style.height='188px';
+    const D=60, content=prep.parentElement, page=content.parentElement;
+    [...content.children].forEach(c=>{ if(parseFloat(c.style.top)>parseFloat(prep.style.top)) c.style.top=(parseFloat(c.style.top)-D)+'px'; });
+    content.style.height=(parseFloat(content.style.height)-D)+'px';
+    [...page.children].forEach(c=>{ if(parseFloat(c.style.top)>=parseFloat(content.style.top)+parseFloat(content.style.height)+D-10) c.style.top=(parseFloat(c.style.top)-D)+'px'; });
+    page.style.height=(parseFloat(page.style.height)-D)+'px'; fs.style.height=page.style.height; fs.style.minHeight='';
+    if(id==='l0'){   // la liste des 6 articles doit défiler en entier, barre collante calée sous elle
+      const H1=1162; content.style.height=(H1-parseFloat(content.style.top)-8)+'px';
+      page.style.height=(H1+157)+'px'; fs.style.height=page.style.height;
+      [...page.children].forEach(c=>{ if(parseFloat(c.style.height)===157) c.style.top=H1+'px'; }); } }
+  if(id==='w2'){
+    const sheet=fs.querySelector('[data-n="Bottom sheet · Préparation"]'); const rows=hd.nextElementSibling;
+    const ttl=[...sheet.querySelectorAll('.t')].find(t=>t.textContent.trim()==='Préparez-vous à acheter'); if(ttl) ttl.textContent='Vous y êtes presque !';
+    rows.style.top='124px'; compactRows(rows);
+    const btn=rows.nextElementSibling; if(btn) btn.style.display='none';
+    sheet.style.top='534px'; sheet.style.height='278px'; }
+}
+const WHEN={'Demain 19 h':'Demain','Ce soir 20 h':'Ce soir','Jeu. 21 h':'Dans 3 jours'};
+function centerLabel(t){ const p=t.parentElement, b=p&&p.parentElement; if(!b) return; const w=parseFloat(b.style.width)||315;
+  p.style.left='0px'; p.style.width=w+'px'; t.style.left='0px'; t.style.width=w+'px'; t.style.textAlign='center'; }
+/* Mentions sous « Vérifier ma carte » (version finale Figma, page « Carte bancaire ») */
+const LEGAL='<p>Votre banque peut vous demander d’autoriser le paiement pour compléter votre achat.</p>'
+ +'<p>Vous êtes sur un serveur de paiement sécurisé par les normes ssl (https) et pcidss de nos partenaires bancaires. Vos données sont encryptées pour plus de sécurité.</p>'
+ +'<p>Me renseigner sur les finalités du traitement de mes données personnelles, les durées de conservation et mes droits.</p>'
+ +'<p>En validant ma transaction, je reconnais avoir pris connaissance des <u>CGU</u> et je les accepte.</p>';
+function patchLegal(fs,moveSticky){
+  const t=[...fs.querySelectorAll('.t')].find(x=>/^Votre banque (peut|vous demandera)/.test(x.textContent.trim())); if(!t) return;
+  const H=176, D=H-16+8, box=t.parentElement;
+  t.innerHTML=LEGAL; t.style.whiteSpace='normal'; t.style.height=H+'px'; t.style.color='rgba(21,34,51,0.72)'; t.classList.add('legal');
+  box.style.height=(parseFloat(box.style.height)+D)+'px';
+  if(moveSticky){ [...fs.children].forEach(c=>{ if(c!==box && parseFloat(c.style.top)>parseFloat(box.style.top)) c.style.top=(parseFloat(c.style.top)+D)+'px'; });
+    fs.style.height=(parseFloat(fs.style.height)+D)+'px'; }
+}
+function patchCbInfo(fs){
+  const box=fs.querySelector(':scope>[data-n="Contenu"]'); if(!box) return;
+  const t=[...box.children].find(c=>/^Nous (allons vérifier|vérifions) votre carte/.test(c.textContent.trim()));
+  const form=[...box.children].find(c=>/^Carte Bancaire/.test(c.textContent.trim()));
+  const legal=box.querySelector('.legal'); if(!t||!form||!legal) return;
+  const C=128, G=16, f0=parseFloat(form.style.top);
+  const card=document.createElement('div'); card.className='cbinfo';
+  card.style.cssText+=`;left:16px;top:${f0}px;width:343px;height:${C}px`;
+  card.textContent='Nous allons vérifier votre carte via une autorisation temporaire, pouvant apparaître comme 1,00 € selon votre banque. Ce montant ne sera pas débité.';
+  t.remove(); box.insertBefore(card,form);
+  form.style.top=(f0+C+G)+'px';
+  const lt=f0+C+G+parseFloat(form.style.height)+G, D=lt-absTop(legal,box);
+  legal.style.top=(parseFloat(legal.style.top)+D)+'px'; box.style.height=(parseFloat(box.style.height)+D)+'px';
+  const sticky=[...fs.children].find(c=>/^Sticky/.test(c.dataset.n||'')), end=parseFloat(box.style.top)+parseFloat(box.style.height);
+  const M=sticky? Math.max(0,end-parseFloat(sticky.style.top)) : 0;
+  if(M){ [...fs.children].forEach(c=>{ if(c!==box && parseFloat(c.style.top)>=parseFloat(sticky.style.top)) c.style.top=(parseFloat(c.style.top)+M)+'px'; });
+    fs.style.height=(parseFloat(fs.style.height)+M)+'px'; }
+}
+function absTop(el,stop){ let y=0; while(el&&el!==stop){ y+=parseFloat(el.style.top)||0; el=el.parentElement; } return y; }
+function patchTpl(id,fs){
+  if(id==='p1'||id==='l0'||id==='w2') patchPrep(id,fs);
+  if(id==='h0') fs.querySelectorAll('.t').forEach(t=>{ const x=t.textContent.trim(), to=WHEN[x]; if(!to && x!=='EN DIRECT') return; const p=t.parentElement;
+    if(to) t.textContent=to;
+    t.style.cssText+=';position:static;display:block;width:auto;height:auto;left:auto;top:auto;line-height:16px;white-space:nowrap';
+    p.classList.add('sparktag'); p.style.width='auto'; p.style.height='20px'; p.style.padding='0 8px'; });
+  if(id==='p4'||id==='p7') patchLegal(fs,true);
+  if(id==='p5') patchLegal(fs,false);
+  if(id==='p4'||id==='p5'||id==='p7') patchCbInfo(fs);
+  /* Cohérence : avant la 1re offre, la card du live affiche partout 1,99 € · Aucune offre (comme après la préparation) */
+  if(/^w[1-57]$/.test(id)) fs.querySelectorAll('.t').forEach(t=>{ const x=t.textContent.trim();
+    if(x==='49,99 €') t.textContent='1,99 €';
+    if(x==='0:24') t.textContent='0:40';
+    if(/^julie_r\s*propose la meilleure offre$/.test(x)){ t.textContent='Aucune offre'; t.style.fontWeight='400'; return; }
+    if(x==='propose la meilleure offre'){ const j=t.previousElementSibling; if(j&&j.textContent.trim()==='julie_r'){ j.textContent='Aucune offre'; j.style.fontWeight='400'; j.style.width='200px'; } t.remove(); } });
+  /* Badge de la boutique = nombre d'articles du live (6) */
+  fs.querySelectorAll('[data-n="Actions droite"] .t').forEach(t=>{ if(/^(24|8)$/.test(t.textContent.trim())){ t.textContent='6'; const b=t.parentElement;   // pastille ronde de 18 px, chiffre centré
+    b.style.width='18px'; b.style.height='18px'; b.style.borderRadius='9px'; b.style.left='24px';
+    t.style.left='0px'; t.style.width='18px'; t.style.textAlign='center'; } });
+  /* Sans barre d'état : les commandes du haut remontent (live : 54 → 16 px ; pages photo : barre de boutons 52 → 16 px) */
+  if(S[id]&&S[id].kind==='live') [...fs.children].forEach(c=>{ if(/^Haut (gauche|droite)$/.test(c.dataset.n||'')) c.style.top=(parseFloat(c.style.top)-38)+'px'; });
+  if(id==='p1'||id==='p8'||id==='l0') [...fs.querySelectorAll('div')].forEach(e=>{ if(absY(e)===52 && e.style.width==='375px' && e.style.height==='44px' && e.parentElement && absY(e.parentElement)<40) e.style.top=(parseFloat(e.style.top)-36)+'px'; });
+  if(id==='w7'){ const sh=fs.querySelector(':scope>[data-n="Bottom sheet · Wallet"]');
+    if(sh){ [...sh.children].forEach(c=>{ if(c.textContent.trim()==='Fermer') c.remove(); });
+      sh.style.top='512px'; sh.style.height='300px';
+      sh.querySelectorAll('i.v').forEach(i=>{ if(i.style.opacity){ i.style.opacity=''; i.dataset.done=1; } }); } }
+  fs.querySelectorAll('.t').forEach(t=>{ if(t.children.length) return; const x=t.textContent.trim();
+    for(const [re,to] of TXT_FIX) if(re.test(x)){ t.textContent=x.replace(re,to); t.style.width=Math.max(parseFloat(t.style.width)||0,259)+'px';
+      if(/^Proposer /.test(t.textContent)) centerLabel(t);
+      if(/^dès /.test(t.textContent)){ t.style.whiteSpace='nowrap'; t.style.fontWeight='400'; t.style.color='rgba(21,34,51,0.72)'; const pa=t.parentElement; if(pa){ pa.style.width='259px'; pa.style.overflow='visible'; } } break; } });
+  fs.querySelectorAll('.t').forEach(t=>{ if(!t.children.length) return; const x=t.textContent.trim(); let m;           // textes « riches » (prix en gras)
+    const mk=(pre,price,post)=>{ const rg='font-size:14px;font-weight:400;line-height:20px;color:rgba(21,34,51,0.72)', bd=rg;
+      t.innerHTML=`<span style="${rg}">${pre}</span><span style="${bd}">${price}</span><span style="${rg}">${post}</span>`; t.style.width='259px'; t.style.whiteSpace='nowrap';
+      const pa=t.parentElement; if(pa){ pa.style.width='259px'; pa.style.overflow='visible'; [...pa.children].forEach(c=>{ if(c.tagName==='I') c.remove(); }); } };
+    if(m=x.match(/^dès (.+?) · Prix fixe$/)) mk('dès ',m[1],' - Offre à prix fixe');
+    else if(m=x.match(/^Offres dès (.+)$/)) mk('dès ',m[1],' - La meilleure offre'); });
+  if(id==='p1'||id==='p8'||id==='l0'){
+    fs.querySelectorAll('[data-n="#info"]').forEach(i=>i.remove());                       // un seul « i », à côté du titre
+    const ti=[...fs.querySelectorAll('.t')].find(t=>t.textContent.trim()==='6 articles au programme');
+    if(ti){ ti.style.width='300px'; ti.insertAdjacentHTML('beforeend',INFO_SVG); } }
+  if(id==='f1'||id==='f2'){
+    const lab=[...fs.querySelectorAll('.t')].find(t=>t.textContent.trim()==='Payer 28,99 €');
+    if(lab){ const box=lab.parentElement, btn=box.parentElement;
+      lab.textContent='Acheter pour 28,99 €';
+      const w=150, off= id==='f2'?24:0;
+      lab.style.width=w+'px'; box.style.width=(w+off)+'px'; box.style.left=((315-w-off)/2)+'px'; lab.style.left=off+'px';
+      if(id==='f2'){ btn.style.opacity='.5';
+        btn.insertAdjacentHTML('beforeend',`<div class="minisp" style="left:${(315-w-off)/2+4}px;top:16px"></div>`); } }
+  }
+  if(id==='f2'){
+    fs.insertAdjacentHTML('beforeend',`<div class="cdsnack" style="left:16px;top:530px;width:343px;height:100px;background:#c2e0fa;border:2px solid #0c5291;border-radius:16px;box-sizing:border-box;overflow:hidden;z-index:5">
+      <svg style="left:14px;top:14px;position:absolute" width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#0c5291" stroke-width="2"/><rect x="11" y="10.5" width="2" height="6.5" rx="1" fill="#0c5291"/><circle cx="12" cy="7.6" r="1.2" fill="#0c5291"/></svg>
+      <div class="cdtxt" style="left:46px;top:16px;width:285px;height:20px;font-size:14px;line-height:20px;color:#0c5291;white-space:nowrap">Achat en cours : 28,99 € débités dans 5 s.</div>
+      <div style="left:241px;top:46px;width:92px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#0c5291">Annuler</div>
+      <div style="left:0px;top:92px;width:339px;height:4px;border-radius:2px;background:rgba(12,82,145,.2)"></div>
+      <div class="cdbar" style="left:0px;top:92px;width:339px;height:4px;border-radius:2px;background:#0c5291;transform-origin:left center"></div></div>`); }
+}
+function template(id){
+  if(TPL[id]) return TPL[id];
+  let raw=SCREENS[id];
+  if(/^o\d/.test(id)) raw=raw.split('49,99').join('3,99').split('50,99').join('4,99');   // enchère : Julie 3,99 €, offre de l’acheteur 4,99 €
+  const d=document.createElement('div'); d.innerHTML=raw; const fs=d.firstElementChild;
+  fs.querySelectorAll('i.v').forEach(i=>i.style.backgroundImage=`url(${ICON_URLS[+i.dataset.v]})`);
+  fs.querySelectorAll('[data-n^="🎉"]').forEach(e=>e.remove());                 // confettis : animés en canvas
+  const page=[...fs.children].find(c=>c.dataset.n==='Page du live à venir · Spark (V2)');
+  if(page) [...fs.children].forEach(c=>{ if(c!==page && !/^Snackbar/.test(c.dataset.n||'')) c.remove(); });           // player caché sous la page
+  fs.querySelectorAll('.t').forEach(t=>{
+    if(/^\d:\d\d$/.test(t.textContent.trim())) t.classList.add('chrono-t');
+    // Texte d'une seule ligne dans Figma : jamais de retour à la ligne (métriques navigateur un peu plus larges)
+    const lh=parseFloat(t.style.lineHeight), h=parseFloat(t.style.height);
+    if(t.style.whiteSpace==='pre-wrap' && t.style.lineHeight.endsWith('px') && h<lh*1.5) t.style.whiteSpace='pre';
+    // Troncature sur N lignes : comme Figma, on n'affiche que les lignes qui tiennent dans la boîte
+    if(t.style.webkitLineClamp && lh){ const n=Math.max(1,Math.floor(h/lh+.01));
+      if(n===1){ t.style.display='block'; t.style.whiteSpace='nowrap'; t.style.textOverflow='ellipsis'; t.style.lineHeight=h+'px'; }
+      else t.style.webkitLineClamp=n; }
+  });
+  patchTpl(id,fs);
+  return TPL[id]=fs;
+}
+const RELAIS_RE=/Tabac de la Mairie|Mondial Relay/g;
+function screenDom(id){
+  const s=S[id], fs=template(id).cloneNode(true);
+  if(s.relais){ const [nom,transp]=relaisChoisi();
+    fs.querySelectorAll('.t').forEach(t=>{ if(!t.children.length && /Tabac de la Mairie|Mondial Relay/.test(t.textContent))
+      t.textContent=t.textContent.replace(RELAIS_RE,m=>m==='Tabac de la Mairie'?nom:transp); }); }
+  if(s.relais){ const lg=fs.querySelector('[data-n="#relais-logo"]'), logos=template('p2').querySelectorAll(':scope>[data-n="Logo transporteur"]');
+    const src=logos[st.relais??0]; if(lg&&src){ lg.dataset.v=src.dataset.v; lg.style.backgroundImage=src.style.backgroundImage; } }
+  if(s.kind==='page') fs.querySelectorAll(':scope>[data-n^="Snackbar"]').forEach(e=>e.remove());   // toast flottant (voir enter)
+  if(s.chrono) fs.querySelectorAll('.chrono-t').forEach(t=>t.classList.add('chrono'));
+  return fs;
+}
+
+function buildLayer(id){
+  const s=S[id];
+  const L=document.createElement('div'); L.className='layer '+s.kind+(id==='h0'?' nosb16':s.kind==='page'&&s.sbMode!=='overlay'?' nosb':'');
+  const items=s.ov?s.ov():[];
+  let host=L; if(s.kind==='live'){ host=document.createElement('div'); host.className='fit'; L.appendChild(host); }
+  s.regions.forEach(([top,h,type,opt={}])=>{
+    const r=document.createElement('div'); r.className='region'+(type==='sticky'?' sticky':'')+(type?' r-'+type:'');
+    r.style.aspectRatio=`375 / ${h}`;
+    const sc=document.createElement('div'); sc.className='scr'; sc.style.height=s.h+'px';
+    sc.style.transform=`scale(var(--k)) translateY(${-top}px)`;
+    const dom=screenDom(id);
+    // Barre flottante (tab bar en verre) : seule dans sa région, posée par-dessus le contenu
+    if(opt.only){ [...dom.children].forEach(c=>{ if(c.dataset.n!==opt.only) c.remove(); }); dom.style.background='transparent'; }
+    if(opt.drop) dom.querySelectorAll(`:scope>[data-n="${opt.drop}"]`).forEach(c=>c.remove());
+    if(opt.float) r.style.marginTop=`calc(${-h}px * var(--k))`;
+    sc.appendChild(dom); if(s.carousel&&!opt.only) carousel(sc,s.carousel);
+    items.forEach(o=>{ const el=document.createElement('div'); el.className='ov '+(o.cls||''); el.innerHTML=o.html||''; place(el,o); sc.appendChild(el); });
+    if(id==='w6'&&st.readySnack) dom.querySelectorAll('[data-n^="Snackbar"]').forEach(e=>e.remove());
+    if(s.spinner){ const sp=document.createElement('div'); sp.className='spinner'; sp.style.top=s.spinner+'px'; sc.appendChild(sp); }
+    if(s.info) dom.querySelectorAll('[data-n="#info"]').forEach(i=>{ const o={x:absX(i)-10,y:absY(i)-10,w:36,h:36};
+      if(o.y<top||o.y>top+h) return; const el=document.createElement('div'); el.className='hs'; place(el,o);
+      el.onclick=e=>{ e.stopPropagation(); infoSheet(); }; sc.appendChild(el); });
+    (s.hs||[]).forEach(o=>{ const el=document.createElement('div'); el.className='hs'; place(el,o);
+      el.onclick=e=>{ e.stopPropagation(); o.act? o.act() : go(o.go,{back:o.back}); }; sc.appendChild(el); });
+    if(s.heart){ const b=heartBtn(sc); const el=document.createElement('div'); el.className='hs'; place(el,b);
+      el.onclick=e=>{ e.stopPropagation(); hearts(sc,b); }; sc.appendChild(el); }
+    r.appendChild(sc); host.appendChild(r);
+  });
+  L.addEventListener('click',hint);
+  if(s.sbMode==='overlay') L.addEventListener('scroll',()=>{ const on=L.scrollTop>40; sbEl.classList.toggle('solid',on); sbEl.classList.toggle('dark',on); });
+  return L;
+}
+
+/* Carrousel horizontal (Home) : défilement au doigt, à la souris (glisser) et au trackpad.
+   Les cards sont repérées par leur nom Figma (#card-…) ; seules celles listées ouvrent un écran. */
+function carousel(sc,links){
+  const row=sc.querySelector('[data-n="#carrousel"]'); if(!row) return;
+  // seul le rang de cards défile : il prend toute la largeur de l'écran, les cards gardent leur marge de 16 px
+  const box=row, off=parseFloat(row.style.left)||0, sw=parseFloat(row.style.width)||0; box.classList.add('hscroll');
+  row.style.left='0px'; row.style.width='375px';
+  [...row.children].forEach(c=>c.style.left=((parseFloat(c.style.left)||0)+off)+'px');
+  const sp=document.createElement('div'); sp.style.cssText=`position:absolute;left:${sw+off}px;top:0;width:${off}px;height:1px`; row.appendChild(sp);
+  let x0=null,s0=0,moved=false;
+  box.addEventListener('pointerdown',e=>{ if(e.pointerType!=='mouse') return; x0=e.clientX; s0=box.scrollLeft; moved=false; });
+  addEventListener('pointermove',e=>{ if(x0==null) return; const dx=e.clientX-x0; if(Math.abs(dx)>4) moved=true; box.scrollLeft=s0-dx/(parseFloat(getComputedStyle(sc.closest('.layer')).getPropertyValue('--kp'))||1); });
+  addEventListener('pointerup',()=>{ x0=null; });
+  row.querySelectorAll('[data-n^="#card-"]').forEach(c=>{ c.style.cursor='pointer';
+    c.addEventListener('click',e=>{ e.stopPropagation(); if(moved){ moved=false; return; }
+      const to=links[c.dataset.n]; if(to) go(to); else { hint(); } }); });
+}
+
+/* Bottom sheet « Comment acheter pendant le live ? » (écran Figma pi), ouverte par les « i » des articles */
+function infoSheet(){
+  if(document.querySelector('.psheet')) return;
+  const w=document.createElement('div'); w.className='psheet';
+  const dim=document.createElement('div'); dim.className='dim';
+  const box=document.createElement('div'); box.className='box';
+  const fs=document.createElement('div'); fs.className='fs'; fs.style.cssText='position:relative;width:375px;height:260px;background:#fff;border-radius:24px 24px 0 0;font-family:inherit;color:#152233';
+  fs.innerHTML='<div style="position:absolute;left:167.5px;top:12px;width:40px;height:4px;border-radius:2px;background:rgba(21,34,51,.16)"></div>'
+   +'<div style="position:absolute;left:16px;top:32px;width:343px;font-size:18px;line-height:20px;font-weight:700">Comment fonctionne les ventes ?</div>'
+   +'<div style="position:absolute;left:16px;top:68px;width:343px;font-size:14px;line-height:20px;color:rgba(21,34,51,.72)"><b style="color:#152233">Offre à prix fixe</b> : le premier qui achète l’emporte et est débité tout de suite.</div>'
+   +'<div style="position:absolute;left:16px;top:124px;width:343px;font-size:14px;line-height:20px;color:rgba(21,34,51,.72)"><b style="color:#152233">La meilleure offre</b> : vous proposez un prix, et vous n’êtes débité que si le vendeur accepte votre offre.</div>'
+   +'<div data-n="#ok" style="position:absolute;left:16px;top:180px;width:343px;height:56px;border-radius:28px;background:#ec5a13;color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer">J’ai compris</div>';
+  box.style.height='260px'; box.appendChild(fs);
+  w.append(dim,box); document.getElementById('phone').appendChild(w);
+  anim(dim,[{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'});
+  anim(box,[{transform:'translateY(100%) scale(var(--kp,1))'},{transform:'scale(var(--kp,1))'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'});
+  const close=async()=>{ if(w.dataset.closing) return; w.dataset.closing=1;
+    await Promise.all([anim(dim,[{opacity:1},{opacity:0}],{duration:240,easing:'ease-in'}),
+      anim(box,[{transform:'scale(var(--kp,1))'},{transform:'translateY(100%) scale(var(--kp,1))'}],{duration:260,easing:'cubic-bezier(.4,0,1,1)'})]);
+    w.remove(); };
+  dim.onclick=close;
+  box.onclick=e=>{ if(e.target.closest('[data-n="#close"],[data-n="#ok"]')) close(); };
+}
+
+/* Re-rend l'écran courant sans transition (sélection, saisie) */
+function refresh(){
+  const scroll=curLayer.scrollTop; const nl=buildLayer(cur);
+  stage.replaceChild(nl,curLayer); curLayer=nl; nl.scrollTop=scroll; updateChrono(false);
+}
+
+function anim(el,kf,opt){ return REDUCED? Promise.resolve() : el.animate(kf,{fill:'both',...opt}).finished; }
+
+async function go(id,opts={}){
+  if(typeof id==='function') id=id();
+  const from=cur, to=S[id]; if(!to) return;
+  clearTimers(); document.querySelectorAll('.pill,.toast,.psheet').forEach(p=>p.remove());
+  history.replaceState(null,'',location.pathname+location.search+'#'+id);
+  // chrono
+  if(to.chrono){ const c=to.chrono[2]; if(c.start!=null && from!=='o3a' && from!=='o2') st.chrono=c.start; if(c.add) st.chrono+=c.add; if(c.max!=null) st.chrono=Math.min(st.chrono,c.max); if(c.set!=null) st.chrono=c.set; }
+  st.prev=from; const old=curLayer, nl=buildLayer(id);
+  cur=id; curLayer=nl;
+  // fond + barre d'état
+  bg.classList.toggle('off', to.kind!=='live');
+  sbEl.classList.toggle('dark', to.kind==='page' && to.sbMode!=='overlay');
+  sbEl.classList.toggle('solid', to.kind==='page' && to.sbMode!=='overlay');
+  updateChrono(false);
+
+  const f=from&&S[from];
+  if(!old){ stage.appendChild(nl); }
+  else if(f.kind==='live' && to.kind==='live' && !f.sheet && to.sheet){          // sheet qui monte
+    stage.appendChild(nl);
+    const top=nl.querySelector('.r-top'), sh=nl.querySelector('.r-sheet');
+    await Promise.all([anim(top,[{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'}),
+                       anim(sh,[{transform:'translateY(100%)'},{transform:'translateY(0)'}],{duration:340,easing:'cubic-bezier(.2,.8,.2,1)'})]);
+    old.remove();
+  }
+  else if(f.kind==='live' && to.kind==='live' && f.sheet && !to.sheet){          // sheet qui descend
+    stage.insertBefore(nl,old);
+    const top=old.querySelector('.r-top'), sh=old.querySelector('.r-sheet');
+    await Promise.all([anim(top,[{opacity:1},{opacity:0}],{duration:260,easing:'ease-in'}),
+                       anim(sh,[{transform:'translateY(0)'},{transform:'translateY(100%)'}],{duration:280,easing:'cubic-bezier(.4,0,1,1)'})]);
+    old.remove();
+  }
+  else if(f.kind==='page' && to.kind==='page' && !opts.fade){                     // navigation entre pages
+    if(opts.back){ stage.insertBefore(nl,old);
+      await Promise.all([anim(old,[{transform:'translateX(0)'},{transform:'translateX(100%)'}],{duration:300,easing:'cubic-bezier(.3,.7,.3,1)'}),
+                         anim(nl,[{transform:'translateX(-30%)'},{transform:'translateX(0)'}],{duration:300,easing:'cubic-bezier(.3,.7,.3,1)'})]);
+    } else { stage.appendChild(nl);
+      await Promise.all([anim(nl,[{transform:'translateX(100%)'},{transform:'translateX(0)'}],{duration:320,easing:'cubic-bezier(.3,.7,.3,1)'}),
+                         anim(old,[{transform:'translateX(0)'},{transform:'translateX(-30%)'}],{duration:320,easing:'cubic-bezier(.3,.7,.3,1)'})]);
+    }
+    old.remove();
+  }
+  else {                                                                           // fondu
+    stage.appendChild(nl);
+    await anim(nl,[{opacity:0},{opacity:1}],{duration:to.kind===f.kind?220:320,easing:'ease-out'});
+    old.remove();
+  }
+  if(cur!==id) return;
+  nl.getAnimations&&nl.getAnimations({subtree:true}).forEach(a=>{ if(!(window.CSSAnimation&&a instanceof CSSAnimation)) a.cancel(); });
+  enter(to);
+  updateLink();
+}
+
+function enter(s){
+  if(s.timer) later(s.timer[1],s.timer[0]);
+  if(s.kind==='page'){ const src=template(s.id).querySelector(':scope>[data-n^="Snackbar"]');
+    if(src){ const host=document.createElement('div'); host.className='toast'; const sticky=s.regions.find(r=>r[2]==='sticky');
+      const sn=src.cloneNode(true); sn.style.top='0px'; host.style.height=sn.style.height; host.style.bottom=`calc(${(sticky?sticky[1]:0)+16}px * var(--kp,1))`;
+      host.appendChild(sn); host.onclick=()=>host.remove(); document.getElementById('phone').appendChild(host); } }
+  const sns=[...curLayer.querySelectorAll('[data-n^="Snackbar"]'),...document.querySelectorAll('.toast>div')];
+  sns.forEach(sn=>{ anim(sn,[{opacity:0,transform:'translateY(14px) scale(.98)'},{opacity:1,transform:'none'}],{duration:320,delay:120,easing:'cubic-bezier(.2,.8,.2,1)'});
+    if(s.snack&&s.snack.hide) later(()=>anim(sn,[{opacity:1},{opacity:0,transform:'translateY(8px)'}],{duration:300}),s.snack.hide); });
+  if(s.id==='w6') st.readySnack=true;
+  if(s.id==='o2' && st.prev==='o3a') outbid();
+  if(s.confetti) confetti();
+  if(s.count) startCount(s);
+}
+
+/* Achat prix fixe : le trait de la snackbar se vide en 5 s, puis le débit part (« Annuler » ramène à la carte) */
+function startCount(s){
+  const bar=curLayer&&curLayer.querySelector('.cdbar'), tx=curLayer&&curLayer.querySelector('.cdtxt'); if(!bar) return;
+  bar.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:s.count*1000,easing:'linear',fill:'forwards'});
+  for(let i=1;i<s.count;i++) later(()=>{ tx.textContent=`Achat en cours : 28,99 € débités dans ${s.count-i} s.`; },i*1000);
+  later(()=>go(cfg.course==='perdue'?'f4':'f3'),s.count*1000);
+}
+
+/* ---------- Chrono ---------- */
+function updateChrono(dec){
+  const s=S[cur]; const els=curLayer?curLayer.querySelectorAll('.chrono'):[]; if(!s||!s.chrono||!els.length) return;
+  const c=s.chrono[2];
+  if(dec){ st.chrono=Math.max(c.min??0, st.chrono-1); }
+  const t=st.chrono;
+  els.forEach(el=>{ el.textContent=`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}`;
+    el.classList.toggle('last',t<=10);
+    if(dec && t<=10){ el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); } });
+  if(dec && t===0 && c.onEnd) c.onEnd();
+}
+setInterval(()=>updateChrono(true),1000);
+
+/* ---------- Fin d'étape ---------- */
+function finish(){ /* fin de tâche gérée par Userlytics : rien à afficher */ }
+function finishOld(title,text){
+  const d=document.createElement('div'); d.className='end';
+  d.innerHTML=`<div style="font-size:44px">✅</div><h2>${title}</h2><p>${text}</p><button>Revoir depuis le début</button>`;
+  d.querySelector('button').onclick=()=>{ resetState(); d.remove(); go(startOf(cur),{fade:1}); };
+  document.getElementById('phone').appendChild(d);
+}
+function startOf(id){ return id[0]==='h'?'h0':id[0]==='p'?'p1':(id[0]==='w'||id==='l0')?'w2':id[0]==='o'?'w2':'f1'; }
+function resetState(){ st.ready=false; st.readySnack=false; st.live=false; st.cardOk=false; st.optin=false; st.relais=null; st.carteRemplie=false; st.refusVu=false; st.chrono=58; document.querySelectorAll('.end').forEach(e=>e.remove()); }
+
+/* ---------- Cœurs ---------- */
+/* Position réelle du bouton cœur, lue dans l'écran Figma (colonne « Actions droite ») */
+function heartBtn(sc){
+  const col=sc.querySelector('[data-n="Actions droite"]'), b=col&&col.firstElementChild;
+  if(!b) return {x:319,y:342,w:40,h:40};
+  return {x:parseFloat(col.style.left)+parseFloat(b.style.left), y:parseFloat(col.style.top)+parseFloat(b.style.top),
+          w:parseFloat(b.style.width), h:parseFloat(b.style.height)};
+}
+function hearts(sc,b){
+  const btn=sc.querySelector('[data-n="Actions droite"]>div');
+  if(btn&&!REDUCED) btn.animate([{transform:'scale(1)'},{transform:'scale(.86)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],{duration:320,easing:'ease-out'});
+  for(let i=0;i<6;i++){ const h=document.createElement('div'); h.className='heart'; h.textContent=['❤️','🧡','💖'][i%3];
+    h.style.left=(b.x+b.w/2-11+(Math.random()*8-4))+'px'; h.style.top=(b.y-6)+'px'; h.style.setProperty('--dx',(Math.random()*-46-6)+'px');
+    h.style.animationDelay=i*110+'ms'; sc.appendChild(h); setTimeout(()=>h.remove(),2400); }
+}
+
+/* ---------- Confettis ---------- */
+function confetti(){
+  if(REDUCED) return;
+  const cv=document.getElementById('fx'), ph=document.getElementById('phone');
+  const W=cv.width=ph.offsetWidth*devicePixelRatio, H=cv.height=ph.offsetHeight*devicePixelRatio, ctx=cv.getContext('2d');
+  const cols=['#ec5a13','#ff8b4d','#2a6fdb','#1f9d55','#f5c518','#ffffff','#e84a8a'];
+  const P=Array.from({length:140},()=>({x:W*(.2+Math.random()*.6),y:H*.62,vx:(Math.random()-.5)*W*.022,vy:-(H*.012+Math.random()*H*.016),
+    w:(5+Math.random()*6)*devicePixelRatio,h:(8+Math.random()*8)*devicePixelRatio,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.random()*cols.length|0],round:Math.random()<.3}));
+  const t0=performance.now();
+  (function frame(t){ const e=t-t0; ctx.clearRect(0,0,W,H);
+    const a=e<1300?1:Math.max(0,1-(e-1300)/500);
+    for(const p of P){ p.vy+=H*.00042; p.vx*=.99; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr;
+      ctx.save(); ctx.globalAlpha=a; ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle=p.c;
+      if(p.round){ ctx.beginPath(); ctx.arc(0,0,p.w/2,0,7); ctx.fill(); } else ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2))+2);
+      ctx.restore(); }
+    if(e<1800) requestAnimationFrame(frame); else ctx.clearRect(0,0,W,H);
+  })(t0);
+}
+
+/* ---------- Vidéo du live (si img/live.mp4 existe) ---------- */
+const vid=document.getElementById('vid');
+vid.addEventListener('loadeddata',()=>{ bg.classList.add('has-video'); vid.play().catch(()=>{}); });
+vid.src='img/live.mp4';
+
+/* ---------- Hash / démarrage ---------- */
+function fromHash(){
+  let h=location.hash.slice(1)||'home'; h=ALIAS[h]||h; if(!S[h]) h='p1';
+  if(h===cur) return;
+  if(h==='h0'||h==='p1'||h==='l0'||h==='w2'||h==='o1'||h==='f1') resetState();
+  go(h,{fade:1});
+}
+window.addEventListener('hashchange',fromHash);
+['h_3faed8','h_72000f','h_3376ae','h_78d689'].forEach(k=>{ const i=new Image(); i.src=`img/${k}.jpg`; });
+
+/* ---------- Panneau animateur ---------- */
+const linkEl=document.getElementById('link');
+function updateLink(){
+  const p=new URLSearchParams(); Object.entries(cfg).forEach(([k,v])=>v&&p.set(k,v));
+  if(params.has('clean')) p.set('clean','');
+  const q=p.toString();
+  history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash);
+  const start=Object.keys(ALIAS).find(k=>ALIAS[k]===startOf(cur||'p1'))||'avant';
+  linkEl.textContent=location.origin+location.pathname+'?'+(q?q+'&':'')+'clean#'+start;
+}
+document.querySelectorAll('.panel input').forEach(inp=>{
+  inp.checked=cfg[inp.dataset.k]===inp.dataset.v;
+  inp.onchange=()=>{ cfg[inp.dataset.k]=inp.checked?inp.dataset.v:''; updateLink(); };
+});
+const phoneEl=document.getElementById('phone');
+function fit(){
+  phoneEl.style.zoom = innerWidth>820 ? Math.min(1,(innerHeight-48)/832) : '';
+  const fw=Math.min(phoneEl.clientWidth, phoneEl.clientHeight*375/812);
+  phoneEl.style.setProperty('--fitw', fw+'px');
+  phoneEl.style.setProperty('--kl', fw/375);
+  phoneEl.style.setProperty('--kp', phoneEl.clientWidth/375);
+}
+addEventListener('resize',fit); fit();
+fromHash();
+</script>
+</body>
+</html>
