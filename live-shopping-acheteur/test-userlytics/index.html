@@ -310,6 +310,7 @@ const TXT_FIX=[
   [/^Vous êtes prêt ! Faites une offre en 1 tap\.$/,'Vous êtes prêt à acheter !'],
   [/^Proposer une offre à 4,99 €$/,'Proposer 4,99 €'],
   [/^Proposer 50,99 €$/,'Proposer 2,99 €'],
+  [/^Se préparer pour faire une offre$/,'Se préparer pour acheter'],
   [/^Carte bancaire$/,'Moyen de paiement'],
   [/^Félicitations ! Big Mamma a accepté votre offre pour le Service à café\s*4,99 € débités sur •••• 4242\.?$/,'Félicitations ! Big Mamma a accepté votre offre. 4,99 € débités sur •••• 4242.'],
   [/^Utiliser une autre carte$/,'Payer avec une autre carte'],
@@ -422,7 +423,7 @@ function patchTpl(id,fs){
       sh.querySelectorAll('i.v').forEach(i=>{ if(i.style.opacity){ i.style.opacity=''; i.dataset.done=1; } }); } }
   fs.querySelectorAll('.t').forEach(t=>{ if(t.children.length) return; const x=t.textContent.trim();
     for(const [re,to] of TXT_FIX) if(re.test(x)){ t.textContent=x.replace(re,to); t.style.width=Math.max(parseFloat(t.style.width)||0,259)+'px';
-      if(/^Proposer /.test(t.textContent)) centerLabel(t);
+      if(/^(Proposer |Se préparer pour acheter$)/.test(t.textContent)) centerLabel(t);
       if(/^dès /.test(t.textContent)){ t.style.whiteSpace='nowrap'; t.style.fontWeight='400'; t.style.color='rgba(21,34,51,0.72)'; const pa=t.parentElement; if(pa){ pa.style.width='259px'; pa.style.overflow='visible'; } } break; } });
   fs.querySelectorAll('.t').forEach(t=>{ if(!t.children.length) return; const x=t.textContent.trim(); let m;           // textes « riches » (prix en gras)
     const mk=(pre,price,post)=>{ const rg='font-size:14px;font-weight:400;line-height:20px;color:rgba(21,34,51,0.72)', bd=rg;
